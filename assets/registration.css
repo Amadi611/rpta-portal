@@ -36,6 +36,12 @@
 .permit-search-row{display:flex;gap:10px;align-items:center}
 .permit-search-row input{flex:1;min-width:0}
 .permit-search-row .secondary-btn{white-space:nowrap}
+.permit-suggestions{display:grid;max-height:220px;margin-top:6px;overflow-y:auto;border:1px solid #ead3dc;border-radius:9px;background:#fff;box-shadow:0 8px 18px rgba(65,24,41,.1)}
+.permit-suggestions[hidden]{display:none}
+.permit-suggestion{width:100%;padding:10px 12px;border:0;border-bottom:1px solid #f2e7ec;background:#fff;color:#542739;text-align:left;font:inherit;cursor:pointer}
+.permit-suggestion:last-child{border-bottom:0}
+.permit-suggestion:hover,.permit-suggestion:focus-visible{outline:0;background:#fff1f5;color:var(--maroon2)}
+#permitSuggestionMessage{margin:6px 0;font-size:12px}
 #lookupMessage{min-height:18px;margin:8px 0 14px}
 .registration-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px}
 .registration-fields>div{min-width:0}

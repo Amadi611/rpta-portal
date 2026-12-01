@@ -3,6 +3,8 @@ require_once __DIR__.'/config.php';
 require_login();
 $name=$_SESSION['user']['full_name'];
 $r=role();
+$documentSectionData=require __DIR__.'/includes/application_documents.php';
+$clientDocumentSection=$documentSectionData[lang()];
 if($r==='officer_registrar'){
 	unset($_SESSION['user']);
 	session_regenerate_id(true);
@@ -198,11 +200,12 @@ if(completionPopup?.showModal)completionPopup.showModal();
 			<a class="client-dashboard-action client-dashboard-action-complaint" href="complaint.php"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4m0 3h.01"/></svg><span>Make a Complaint / පැමිණිල්ලක් ඉදිරිපත් කරන්න</span></a>
 		</nav>
 		<div class="client-document-guide">
-			<div>
-				<strong>Documents to Bring Before Visiting the Institution</strong>
-				<span lang="si">ආයතනයට පැමිණීමට පෙර රැගෙන ආ යුතු ලියකියවිලි</span>
+			<strong><?=h($clientDocumentSection['title'])?></strong>
+			<div class="client-document-link-grid" lang="<?=h(lang())?>">
+				<?php foreach($clientDocumentSection['documents'] as $document):?>
+					<a href="<?=h(BASE_URL.'/documents/'.$document['file'])?>" download><span class="document-pdf-icon" aria-hidden="true">PDF</span><span><?=h($document['label'])?></span></a>
+				<?php endforeach;?>
 			</div>
-			<a href="<?=BASE_URL?>/documents/documents-to-bring-before-visiting.pdf" download>Download PDF / PDF බාගන්න</a>
 		</div>
 	</div>
 </section>
