@@ -47,13 +47,12 @@ $chatGreetings=[
 <button id="chatFab" class="chatfab" aria-label="Chat with Assistant">💬</button>
 <div id="chatBox" class="chatbox">
 	<div class="chat-head">
-		<div><b>Chat with RPTA Assistant</b><small>SPRPTA chatbot</small></div>
+		<div><b>Chat with SPRPTA Assistant</b><small>SPRPTA chatbot</small></div>
 		<button id="chatClose" aria-label="Close chat">×</button>
 	</div>
 	<div class="chat-inner">
 		<div class="quick-title">Quick questions / ඉක්මන් ප්‍රශ්න</div>
 		<div id="quickQuestions" class="quick-grid"></div>
-		<div id="chatBody" class="chat-body" style="overflow-y:scroll;scrollbar-width:thin;scrollbar-color:#8e1937 #f4e5ea"><div class="bubble bot"><?=h($chatGreetings[lang()])?></div></div>
 		<div id="chatDocs" class="chat-docs"></div>
 		<div class="chat-end"><button id="endChat" class="soft-btn">⭐ End chat &amp; feedback / අවසන් කර Feedback</button></div>
 		<div id="feedbackPanel" class="feedback-box" style="display:none">
@@ -65,4 +64,6 @@ $chatGreetings=[
 		<div class="chat-input"><input id="chatInput" placeholder="Type a question / ප්‍රශ්නයක් ලියන්න"><button id="sendChat" class="primary-btn">Send</button></div>
 	</div>
 </div>
-<script src="<?=BASE_URL?>/assets/app.js?v=<?=filemtime(__DIR__.'/../assets/app.js')?>"></script></body></html>
+<script src="<?=BASE_URL?>/assets/app.js?v=<?=filemtime(__DIR__.'/../assets/app.js')?>"></script>
+<script src="<?=BASE_URL?>/assets/i18n.js?v=<?=filemtime(__DIR__.'/../assets/i18n.js')?>"></script>
+</body></html>

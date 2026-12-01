@@ -8,55 +8,79 @@ $statusFilter=in_array($requestedStatus,['pending','completed'],true)?$requested
 $statusLabel=$statusFilter==='completed'?'Completed List':($statusFilter==='pending'?'Pending List':'');
 $canUpdateStatus=in_array(role(),['control_admin','driving_admin','accounts_admin','admin','super_admin'],true);
 $error='';
-$success='';
+$success=isset($_GET['updated'])&&$_GET['updated']==='1'?'Task status saved.':'';
 if(empty($_SESSION['token_status_csrf'])) $_SESSION['token_status_csrf']=bin2hex(random_bytes(32));
 $csrfToken=$_SESSION['token_status_csrf'];
 if($_SERVER['REQUEST_METHOD']==='POST'){
 	if(!$canUpdateStatus){http_response_code(403);exit('You are not allowed to update token status.');}
-	$id=(int)($_POST['token_id']??0);
-	$status=$_POST['status']??'';
+	$postedId=$_POST['token_id']??'';
+	$id=is_string($postedId)&&ctype_digit($postedId)?(int)$postedId:0;
+	$status=isset($_POST['status'])&&is_string($_POST['status'])?$_POST['status']:'';
 	$submittedCsrf=$_POST['csrf_token']??'';
-	$completionComment=$_POST['completion_comment']??'';
+	$submittedComment=$_POST['completion_comment']??($_POST['status_comment']??'');
+	$commentIsValid=is_string($submittedComment);
+	$statusComment=$commentIsValid?trim($submittedComment):'';
+	$statusCommentLength=preg_match_all('/./us',$statusComment);
 	if(!is_string($submittedCsrf) || !hash_equals($csrfToken,$submittedCsrf)){
 		$error='Your session expired. Refresh the page and try again.';
-	}elseif(!is_string($completionComment) || strlen($completionComment)>4000){
-		$error='The completion comment is too long.';
+	}elseif(!$commentIsValid||$statusCommentLength===false||$statusCommentLength>2000){
+		$error='Comment must be 2000 characters or fewer.';
 	}elseif($id>0 && in_array($status,['pending','completed'],true)){
-		$conn->begin_transaction();
+		if(!$conn->begin_transaction()){
+			error_log('Could not start token status update transaction: '.$conn->error);
+			$error='Could not save the task status. Please try again.';
+		}else{
 		try{
-			$sql='SELECT user_id,status,completion_comment FROM tokens WHERE id=?';
+			$sql='SELECT user_id,status,status_comment,completion_comment FROM tokens WHERE id=?';
 			if($department!==null) $sql.=' AND department=?';
 			$sql.=' FOR UPDATE';
 			$taskStmt=$conn->prepare($sql);
-			if($department!==null) $taskStmt->bind_param('is',$id,$department); else $taskStmt->bind_param('i',$id);
-			$taskStmt->execute();
+			if(!$taskStmt) throw new RuntimeException('Could not prepare token status lookup: '.$conn->error);
+			if($department!==null){
+				if(!$taskStmt->bind_param('is',$id,$department)) throw new RuntimeException('Could not bind token status lookup: '.$taskStmt->error);
+			}elseif(!$taskStmt->bind_param('i',$id)){
+				throw new RuntimeException('Could not bind token status lookup: '.$taskStmt->error);
+			}
+			if(!$taskStmt->execute()) throw new RuntimeException('Could not execute token status lookup: '.$taskStmt->error);
 			$task=$taskStmt->get_result()->fetch_assoc();
 			if(!$task){
-				$conn->rollback();
+				if(!$conn->rollback()) error_log('Could not roll back missing token status update: '.$conn->error);
 				$error='Task not found in your section.';
 			}else{
-				$savedComment=$task['completion_comment'];
-				if($status==='completed' && trim($completionComment)!=='') $savedComment=trim($completionComment);
-				$updateSql='UPDATE tokens SET status=?,completion_comment=? WHERE id=?';
+				$existingComment=trim((string)($task['completion_comment']??''));
+				if($existingComment==='') $existingComment=trim((string)($task['status_comment']??''));
+				$commentToSave=$statusComment!==''?$statusComment:$existingComment;
+				$updateSql='UPDATE tokens SET status=?,status_comment=?,completion_comment=? WHERE id=?';
 				if($department!==null) $updateSql.=' AND department=?';
 				$updateStmt=$conn->prepare($updateSql);
-				if($department!==null) $updateStmt->bind_param('ssis',$status,$savedComment,$id,$department); else $updateStmt->bind_param('ssi',$status,$savedComment,$id);
-				if(!$updateStmt->execute()) throw new RuntimeException('Could not update token status: '.$updateStmt->error);
+				if(!$updateStmt) throw new RuntimeException('Could not prepare token status update: '.$conn->error);
+				if($department!==null){
+					if(!$updateStmt->bind_param('sssis',$status,$commentToSave,$commentToSave,$id,$department)) throw new RuntimeException('Could not bind token status update: '.$updateStmt->error);
+				}elseif(!$updateStmt->bind_param('sssi',$status,$commentToSave,$commentToSave,$id)){
+					throw new RuntimeException('Could not bind token status update: '.$updateStmt->error);
+				}
+				if(!$updateStmt->execute()) throw new RuntimeException('Could not execute token status update: '.$updateStmt->error);
 				if($status==='completed' && $task['status']!=='completed' && (int)$task['user_id']>0){
 					$clientId=(int)$task['user_id'];
 					$notificationMessage='Your requested service task has been completed.';
 					$notificationStmt=$conn->prepare("INSERT INTO client_notifications(user_id,token_id,notification_type,message) VALUES(?,?,'task_completed',?) ON DUPLICATE KEY UPDATE created_at=CURRENT_TIMESTAMP,is_read=0,message=VALUES(message)");
 					if(!$notificationStmt) throw new RuntimeException('Could not prepare task completion notification: '.$conn->error);
-					$notificationStmt->bind_param('iis',$clientId,$id,$notificationMessage);
+					if(!$notificationStmt->bind_param('iis',$clientId,$id,$notificationMessage)) throw new RuntimeException('Could not bind task completion notification: '.$notificationStmt->error);
 					if(!$notificationStmt->execute()) throw new RuntimeException('Could not save task completion notification: '.$notificationStmt->error);
 				}
-				$conn->commit();
-				$success='Task status saved.';
+				if(!$conn->commit()) throw new RuntimeException('Could not commit token status update: '.$conn->error);
+				if(isset($_POST['return_to']) && $_POST['return_to']==='dashboard'){
+					header('Location: '.BASE_URL.'/dashboard.php?task_updated=1');
+				}else{
+					header('Location: '.BASE_URL.'/admin/tokens.php?status='.rawurlencode($status).'&updated=1');
+				}
+				exit;
 			}
 		}catch(Throwable $exception){
-			$conn->rollback();
+			if(!$conn->rollback()) error_log('Could not roll back token status update: '.$conn->error);
 			error_log('Token status update failed: '.$exception->getMessage());
 			$error='Could not save the task status. Please try again.';
+		}
 		}
 	}else $error='Choose a valid task status.';
 }
@@ -100,6 +124,7 @@ include '../includes/header.php';
 		$submittedAt=$x['created_at']?date('Y-m-d H:i',strtotime($x['created_at'])):'—';
 		$isCompleted=$x['status']==='completed';
 		$comment=trim((string)($x['completion_comment']??''));
+		if($comment==='') $comment=trim((string)($x['status_comment']??''));
 		$searchText=strtolower(($x['token_no']??'').' '.($x['full_name']??'').' '.($x['nic']??'').' '.($x['phone']??'').' '.($x['service_type']??''));
 	?><tr data-task-status="<?=$isCompleted?'completed':'pending'?>" data-search="<?=h($searchText)?>">
 		<td><span class="task-token"><?=h($x['token_no'])?></span></td>
@@ -108,7 +133,7 @@ include '../includes/header.php';
 		<td><div class="task-schedule"><span class="task-schedule-label">Appointment</span><strong>◆ <?=h($x['preferred_date'])?><?=($x['preferred_time']?' • '.h($x['preferred_time']):'')?></strong><span>Obtained: <?=h($submittedAt)?></span></div></td>
 		<td><span class="task-status <?=$isCompleted?'completed':'pending'?>"><i></i><?=h($isCompleted?'Completed':'Pending')?></span></td>
 		<td><?= $comment!==''?'<span class="task-comment">'.nl2br(h($comment)).'</span>':'<span class="task-no-comment">No comment yet</span>' ?></td>
-		<?php if($canUpdateStatus):?><td><form method="post" class="token-status-form"><input type="hidden" name="csrf_token" value="<?=h($csrfToken)?>"><input type="hidden" name="token_id" value="<?=(int)$x['id']?>"><select name="status" aria-label="Task status" data-completion-status><option value="pending" <?=$x['status']!=='completed'?'selected':''?>>Pending</option><option value="completed" <?=$x['status']==='completed'?'selected':''?>>Completed</option></select><div class="completion-comment-field" data-completion-comment-field <?=$isCompleted?'':'hidden'?>><?php if($isCompleted):?><label for="completion-comment-<?=(int)$x['id']?>">Completion comment (optional)</label><?php endif;?><textarea id="completion-comment-<?=(int)$x['id']?>" name="completion_comment" maxlength="1000" rows="2" placeholder="Completion comment (optional)"><?=h($x['completion_comment']??'')?></textarea></div><button class="tasks-save-btn" type="submit">Save Update</button></form></td><?php endif;?>
+		<?php if($canUpdateStatus):?><td><form method="post" class="token-status-form"><input type="hidden" name="csrf_token" value="<?=h($csrfToken)?>"><input type="hidden" name="token_id" value="<?=(int)$x['id']?>"><select name="status" aria-label="Task status" data-completion-status><option value="pending" <?=$x['status']!=='completed'?'selected':''?>>Pending</option><option value="completed" <?=$x['status']==='completed'?'selected':''?>>Completed</option></select><div class="completion-comment-field" data-completion-comment-field <?=$isCompleted?'':'hidden'?>><?php if($isCompleted):?><label for="completion-comment-<?=(int)$x['id']?>">Completion comment (optional)</label><?php endif;?><textarea id="completion-comment-<?=(int)$x['id']?>" name="completion_comment" maxlength="2000" rows="2" placeholder="Completion comment (optional)"><?=h($comment)?></textarea></div><button class="tasks-save-btn" type="submit">Save Update</button></form></td><?php endif;?>
 		<td><a class="task-pdf" href="../token_pdf.php?token=<?=urlencode($x['token_no'])?>" title="View PDF"><span aria-hidden="true">▧</span><strong>PDF</strong></a></td>
 	</tr><?php endforeach;?>
 	</tbody></table><div id="task-empty-state" class="task-empty-state" hidden>No matching tasks found</div></div>

@@ -25,7 +25,7 @@ const APP_NAME_SI = 'දකුණු පළාත් මාර්ගස්ථ �
 const CONTACT_PHONE = '0912234237';
 const BUS_PHOTO_URL = 'https://upload.wikimedia.org/wikipedia/commons/2/20/LANKA_ASHOK_LEYLAND_PUBLIC_BUS_AT_GALLE_RAILWAY_STATION_SRI_LANKA_JAN_2013_%288553472957%29.jpg';
 const OFFICIAL_LOGO_URL = 'https://www.sprpta.lk/sms/images/sprpta_logo.png';
-const OFFICIAL_LOGO_FALLBACK_URL = '/rpta_portal/assets/images/rpta_official_logo.png';
+const OFFICIAL_LOGO_FALLBACK_URL = '/rpta_portal/assets/images/sprpta_official_logo.png';
 
 mysqli_report(MYSQLI_REPORT_OFF);
 $conn = @new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
@@ -48,9 +48,13 @@ function role(){ return $_SESSION['user']['role'] ?? null; }
 function require_login(){ if(!logged_in()) redirect('login.php'); }
 function is_staff(){ return in_array(role(), ['admin','control_admin','driving_admin','accounts_admin','super_admin','data_entry'], true); }
 function can_manage_accounts(){ return in_array(role(), ['admin','super_admin','data_entry'], true); }
+function can_register_officers(){ return in_array(role(), ['admin','super_admin'], true); }
 function can($r){ return role()==='super_admin' || role()===$r; }
 function staff_department(){
     return ['control_admin'=>'control','driving_admin'=>'driving','accounts_admin'=>'accounts'][role()] ?? null;
+}
+function department_label($department){
+    return ['control'=>'Admin','accounts'=>'Finance','driving'=>'Operation'][$department] ?? (string)$department;
 }
 function department_tasks(){
     return [
@@ -82,6 +86,9 @@ function department_tasks(){
         ]
     ];
 }
+if (isset($_GET['lang']) && is_string($_GET['lang']) && in_array($_GET['lang'], ['si', 'en', 'ta'], true)) {
+    $_SESSION['lang'] = $_GET['lang'];
+}
 function lang(){
     $language = $_SESSION['lang'] ?? 'si';
     return in_array($language, ['si', 'en', 'ta'], true) ? $language : 'si';
@@ -96,10 +103,9 @@ function lang_url($language){
     $query['lang'] = $language;
     return $requestPath.'?'.http_build_query($query);
 }
-if(isset($_GET['lang']) && in_array($_GET['lang'],['si','en','ta'],true)) $_SESSION['lang']=$_GET['lang'];
 
 $tables = [
-"CREATE TABLE IF NOT EXISTS users(id INT AUTO_INCREMENT PRIMARY KEY,full_name VARCHAR(120) NOT NULL,username VARCHAR(80) UNIQUE NOT NULL,password_hash VARCHAR(255) NOT NULL,role ENUM('passenger','data_entry','admin','control_admin','driving_admin','accounts_admin','super_admin','officer_registrar') NOT NULL DEFAULT 'passenger',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
+"CREATE TABLE IF NOT EXISTS users(id INT AUTO_INCREMENT PRIMARY KEY,full_name VARCHAR(120) NOT NULL,username VARCHAR(80) UNIQUE NOT NULL,password_hash VARCHAR(255) NOT NULL,role ENUM('passenger','data_entry','admin','control_admin','driving_admin','accounts_admin','super_admin') NOT NULL DEFAULT 'passenger',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS passenger_profiles(id INT AUTO_INCREMENT PRIMARY KEY,user_id INT UNIQUE NOT NULL,nic VARCHAR(30) NOT NULL,phone VARCHAR(30) NOT NULL,email VARCHAR(120) NULL,address VARCHAR(255) NULL,district VARCHAR(80) NULL,customer_type VARCHAR(80) NULL,department VARCHAR(40) NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS active_permits(id INT AUTO_INCREMENT PRIMARY KEY,permit_number VARCHAR(40) NULL,registration_number VARCHAR(40) NULL,permit_status VARCHAR(40) NULL,owner_name VARCHAR(150) NULL,owner_nic VARCHAR(30) NULL,owner_phone VARCHAR(30) NULL,driver_name VARCHAR(150) NULL,driver_phone VARCHAR(30) NULL,conductor_name VARCHAR(150) NULL,conductor_phone VARCHAR(30) NULL,KEY idx_active_permits_permit(permit_number),KEY idx_active_permits_registration(registration_number)) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS officer_profiles(id INT AUTO_INCREMENT PRIMARY KEY,user_id INT UNIQUE NOT NULL,nic VARCHAR(30) NOT NULL,phone VARCHAR(30) NOT NULL,email VARCHAR(120) NULL,position VARCHAR(120) NOT NULL,department ENUM('control','accounts','driving') NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
@@ -112,7 +118,7 @@ $tables = [
 "CREATE TABLE IF NOT EXISTS feedback(id INT AUTO_INCREMENT PRIMARY KEY,chat_session_id INT NULL,user_id INT NULL,token_id INT NULL,rating TINYINT NOT NULL,note VARCHAR(500) NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS client_notifications(id INT AUTO_INCREMENT PRIMARY KEY,user_id INT NOT NULL,token_id INT NOT NULL,message VARCHAR(255) NULL,is_read TINYINT(1) NOT NULL DEFAULT 0,notification_type VARCHAR(40) NOT NULL DEFAULT 'task_completed',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,UNIQUE KEY uq_client_notifications_token_type(token_id,notification_type),KEY idx_client_notifications_user_created(user_id,created_at)) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS complaints(id INT AUTO_INCREMENT PRIMARY KEY,user_id INT NULL,category VARCHAR(80) NOT NULL,bus_number VARCHAR(40) NULL,route VARCHAR(160) NULL,service_date DATE NULL,service_time TIME NULL,location VARCHAR(200) NULL,contact_phone VARCHAR(30) NOT NULL,contact_email VARCHAR(120) NULL,description TEXT NOT NULL,status ENUM('received','reviewing','resolved') NOT NULL DEFAULT 'received',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
-"CREATE TABLE IF NOT EXISTS tokens(id INT AUTO_INCREMENT PRIMARY KEY,token_no VARCHAR(40) UNIQUE NOT NULL,user_id INT NULL,full_name VARCHAR(120) NOT NULL,nic VARCHAR(30) NOT NULL,phone VARCHAR(30) NOT NULL,email VARCHAR(120) NULL,address VARCHAR(255) NULL,district VARCHAR(80) NULL,bus_number VARCHAR(40) NULL,route VARCHAR(160) NULL,vehicle_type VARCHAR(80) NULL,vehicle_no VARCHAR(40) NULL,bus_stand VARCHAR(160) NULL,service_type VARCHAR(160) NOT NULL,department VARCHAR(40) NULL,preferred_date DATE NOT NULL,preferred_time VARCHAR(20) NOT NULL,purpose VARCHAR(255) NULL,additional_details TEXT NULL,status ENUM('pending','issued','completed','cancelled') DEFAULT 'pending',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
+"CREATE TABLE IF NOT EXISTS tokens(id INT AUTO_INCREMENT PRIMARY KEY,token_no VARCHAR(40) UNIQUE NOT NULL,user_id INT NULL,full_name VARCHAR(120) NOT NULL,nic VARCHAR(30) NOT NULL,phone VARCHAR(30) NOT NULL,email VARCHAR(120) NULL,address VARCHAR(255) NULL,district VARCHAR(80) NULL,bus_number VARCHAR(40) NULL,route VARCHAR(160) NULL,vehicle_type VARCHAR(80) NULL,vehicle_no VARCHAR(40) NULL,bus_stand VARCHAR(160) NULL,service_type VARCHAR(160) NOT NULL,department VARCHAR(40) NULL,preferred_date DATE NOT NULL,preferred_time VARCHAR(20) NOT NULL,purpose VARCHAR(255) NULL,additional_details TEXT NULL,status ENUM('pending','issued','completed','cancelled') DEFAULT 'pending',status_comment TEXT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS documents(id INT AUTO_INCREMENT PRIMARY KEY,title_en VARCHAR(200) NOT NULL,title_si VARCHAR(200) NOT NULL,file_name VARCHAR(255) NOT NULL,file_path VARCHAR(255) NOT NULL,active TINYINT(1) DEFAULT 1,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS events(id INT AUTO_INCREMENT PRIMARY KEY,title VARCHAR(180) NOT NULL,description TEXT NULL,event_date DATE NULL,image_path VARCHAR(255) NOT NULL,active TINYINT(1) NOT NULL DEFAULT 1,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS faqs(id INT AUTO_INCREMENT PRIMARY KEY,intent VARCHAR(100) NOT NULL,question TEXT NOT NULL,answer TEXT NOT NULL,language ENUM('en','si') NOT NULL,active TINYINT(1) DEFAULT 1,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB"
@@ -159,7 +165,45 @@ if(!$notificationTypeColumn){
     error_log('Could not add client_notifications.notification_type: '.$conn->error);
 }
 
-@$conn->query("ALTER TABLE users MODIFY role ENUM('passenger','data_entry','admin','control_admin','driving_admin','accounts_admin','super_admin','officer_registrar') NOT NULL DEFAULT 'passenger'");
+$notificationMessageColumn=$conn->query("SHOW COLUMNS FROM client_notifications LIKE 'message'");
+if(!$notificationMessageColumn){
+    error_log('Could not inspect client_notifications.message schema: '.$conn->error);
+} elseif($notificationMessageColumn->num_rows===0 && !$conn->query("ALTER TABLE client_notifications ADD COLUMN message VARCHAR(255) NULL AFTER token_id")){
+    error_log('Could not add client_notifications.message: '.$conn->error);
+}
+
+$notificationReadColumn=$conn->query("SHOW COLUMNS FROM client_notifications LIKE 'is_read'");
+if(!$notificationReadColumn){
+    error_log('Could not inspect client_notifications.is_read schema: '.$conn->error);
+} elseif($notificationReadColumn->num_rows===0 && !$conn->query("ALTER TABLE client_notifications ADD COLUMN is_read TINYINT(1) NOT NULL DEFAULT 0 AFTER message")){
+    error_log('Could not add client_notifications.is_read: '.$conn->error);
+}
+
+$tokenStatusCommentColumn=$conn->query("SHOW COLUMNS FROM tokens LIKE 'status_comment'");
+if(!$tokenStatusCommentColumn){
+    error_log('Could not inspect tokens.status_comment schema: '.$conn->error);
+} elseif($tokenStatusCommentColumn->num_rows===0 && !$conn->query("ALTER TABLE tokens ADD COLUMN status_comment TEXT NULL AFTER status")){
+    error_log('Could not add tokens.status_comment: '.$conn->error);
+}
+
+$legacyRegistrarRows=$conn->query("SELECT id FROM users WHERE role='officer_registrar'");
+$legacyRegistrarMigrationSucceeded=$legacyRegistrarRows!==false;
+if($legacyRegistrarRows===false){
+    error_log('Could not inspect legacy officer registrar accounts: '.$conn->error);
+} elseif($legacyRegistrarRows->num_rows>0){
+    $disabledRegistrarHash=password_hash(bin2hex(random_bytes(32)),PASSWORD_DEFAULT);
+    $disableRegistrar=$conn->prepare("UPDATE users SET role='passenger',password_hash=? WHERE role='officer_registrar'");
+    if(!$disableRegistrar){
+        error_log('Could not prepare legacy officer registrar account migration: '.$conn->error);
+        $legacyRegistrarMigrationSucceeded=false;
+    } elseif(!$disableRegistrar->bind_param('s',$disabledRegistrarHash)||!$disableRegistrar->execute()){
+        error_log('Could not disable legacy officer registrar accounts: '.$disableRegistrar->error);
+        $legacyRegistrarMigrationSucceeded=false;
+    }
+}
+if($legacyRegistrarMigrationSucceeded && !$conn->query("ALTER TABLE users MODIFY role ENUM('passenger','data_entry','admin','control_admin','driving_admin','accounts_admin','super_admin') NOT NULL DEFAULT 'passenger'")){
+    error_log('Could not remove the legacy officer registrar role: '.$conn->error);
+}
 @$conn->query("ALTER TABLE passenger_profiles ADD COLUMN customer_type VARCHAR(80) NULL");
 @$conn->query("ALTER TABLE passenger_profiles ADD COLUMN department VARCHAR(40) NULL");
 @$conn->query("ALTER TABLE tokens ADD COLUMN department VARCHAR(40) NULL");
@@ -200,7 +244,7 @@ $alters=[
 ];
 foreach($alters as $sql) @$conn->query($sql);
 
-// Repair passenger profile columns if an older RPTA database already exists.
+// Repair passenger profile columns if an older database already exists.
 // This prevents mysqli prepare() failures when upgrading from an earlier ZIP.
 $profileColumns = [
     'user_id' => 'INT NULL',
@@ -245,30 +289,38 @@ if ($positionColumn && $positionColumn->num_rows > 0 && !$conn->query("ALTER TAB
     error_log('Could not enforce officer_profiles.position: '.$conn->error);
 }
 
-$faqCount=(int)($conn->query("SELECT COUNT(*) c FROM faqs")->fetch_assoc()['c'] ?? 0);
-if($faqCount===0){
+$faqCountResult = $conn->query("SELECT COUNT(*) c FROM faqs");
+if ($faqCountResult === false) {
+    error_log('Could not count FAQs: '.$conn->error);
+} elseif ((int)($faqCountResult->fetch_assoc()['c'] ?? 0) === 0) {
     $faqFile=__DIR__.'/sql/faqs_400.sql';
     if(is_file($faqFile)){ $sql400=@file_get_contents($faqFile); if($sql400) @$conn->multi_query($sql400); while($conn->more_results() && $conn->next_result()){} }
 }
 // Seed non-admin demo staff accounts only when they do not already exist.
 $demoHash=password_hash('password', PASSWORD_DEFAULT);
 $users=[
- ['Control Section Administrator','controladmin','control_admin'],
- ['Driving Section Administrator','drivingadmin','driving_admin'],
- ['Accounts Section Administrator','accountsadmin','accounts_admin'],
- ['Content Data Entry','dataentry','data_entry'],
- ['Officer Registration','rpta','officer_registrar']
+ ['Admin Section Administrator','controladmin','control_admin'],
+ ['Operation Section Administrator','drivingadmin','driving_admin'],
+ ['Finance Section Administrator','accountsadmin','accounts_admin'],
+ ['Content Data Entry','dataentry','data_entry']
 ];
 $stmt=$conn->prepare("INSERT IGNORE INTO users(full_name,username,password_hash,role) VALUES(?,?,?,?)");
-if($stmt){ foreach($users as $u){$seedHash=$u[1]==='rpta'?password_hash('rpta',PASSWORD_DEFAULT):$demoHash;$stmt->bind_param('ssss',$u[0],$u[1],$seedHash,$u[2]);$stmt->execute();} }
-$rptaLookup=$conn->prepare('SELECT role FROM users WHERE username=? LIMIT 1');
-$rptaUsername='rpta';
-$rptaLookup->bind_param('s',$rptaUsername); $rptaLookup->execute();
-$rptaAccount=$rptaLookup->get_result()->fetch_assoc();
-if($rptaAccount && $rptaAccount['role']!=='officer_registrar'){
-    $repairHash=password_hash('rpta',PASSWORD_DEFAULT);
-    $repair=$conn->prepare("UPDATE users SET full_name='Officer Registration',password_hash=?,role='officer_registrar' WHERE username=?");
-    $repair->bind_param('ss',$repairHash,$rptaUsername); $repair->execute();
+if($stmt){ foreach($users as $u){$stmt->bind_param('ssss',$u[0],$u[1],$demoHash,$u[2]);$stmt->execute();} }
+else { error_log('Could not prepare demo user seeding: '.$conn->error); }
+$departmentAccountNameUpdates=[
+    ['Admin Section Administrator','controladmin','Control Section Administrator'],
+    ['Operation Section Administrator','drivingadmin','Driving Section Administrator'],
+    ['Finance Section Administrator','accountsadmin','Accounts Section Administrator']
+];
+$departmentNameUpdate=$conn->prepare('UPDATE users SET full_name=? WHERE username=? AND full_name=?');
+if(!$departmentNameUpdate){
+    error_log('Could not prepare department account name migration: '.$conn->error);
+} else {
+    foreach($departmentAccountNameUpdates as $nameUpdate){
+        if(!$departmentNameUpdate->bind_param('sss',$nameUpdate[0],$nameUpdate[1],$nameUpdate[2])||!$departmentNameUpdate->execute()){
+            error_log('Could not update a legacy department account name: '.$departmentNameUpdate->error);
+        }
+    }
 }
 
 $seedServices=[
@@ -297,11 +349,30 @@ $seedServices=[
  ['Bus service / route information','බස් සේවා / මාර්ග තොරතුරු','Passenger Information'],
  ['Other authority service','වෙනත් අධිකාරි සේවාවක්','Other']
 ];
-if((int)($conn->query("SELECT COUNT(*) c FROM services")->fetch_assoc()['c']??0)===0){$s=$conn->prepare("INSERT INTO services(name_en,name_si,category,active) VALUES(?,?,?,1)");if($s){foreach($seedServices as $x){$s->bind_param('sss',$x[0],$x[1],$x[2]);$s->execute();}}} else { @$conn->query("UPDATE services SET active=1 WHERE active IS NULL OR active=0"); }
+$serviceCountResult=$conn->query("SELECT COUNT(*) c FROM services");
+if(!$serviceCountResult){
+    error_log('Could not count services: '.$conn->error);
+} elseif((int)($serviceCountResult->fetch_assoc()['c']??0)===0){
+    $s=$conn->prepare("INSERT INTO services(name_en,name_si,category,active) VALUES(?,?,?,1)");
+    if(!$s){error_log('Could not prepare service seeding: '.$conn->error);}
+    else {foreach($seedServices as $x){$s->bind_param('sss',$x[0],$x[1],$x[2]);$s->execute();}}
+} else { @$conn->query("UPDATE services SET active=1 WHERE active IS NULL OR active=0"); }
 $seedStands=[['Galle Bus Stand','Galle','Galle District'],['Matara Bus Stand','Matara','Matara District'],['Hambantota Bus Stand','Hambantota','Hambantota District'],['Tangalle Bus Stand','Hambantota','Hambantota District'],['Ambalangoda Bus Stand','Galle','Galle District'],['Akuressa Bus Stand','Matara','Matara District']];
-if((int)($conn->query("SELECT COUNT(*) c FROM bus_stands")->fetch_assoc()['c']??0)===0){$s=$conn->prepare("INSERT INTO bus_stands(name,district,address) VALUES(?,?,?)");foreach($seedStands as $x){$s->bind_param('sss',$x[0],$x[1],$x[2]);$s->execute();}}
+$standCountResult=$conn->query("SELECT COUNT(*) c FROM bus_stands");
+if(!$standCountResult){error_log('Could not count bus stands: '.$conn->error);}
+elseif((int)($standCountResult->fetch_assoc()['c']??0)===0){
+    $s=$conn->prepare("INSERT INTO bus_stands(name,district,address) VALUES(?,?,?)");
+    if(!$s){error_log('Could not prepare bus stand seeding: '.$conn->error);}
+    else {foreach($seedStands as $x){$s->bind_param('sss',$x[0],$x[1],$x[2]);$s->execute();}}
+}
 $seedVehicles=[['SLTB Bus','NA-1234','Sri Lanka Transport Board','Galle - Matara'],['Private Bus','NB-5678','Demo Private Operator','Matara - Galle'],['Three-Wheeler','WP-3456','Demo Passenger Service','Galle'],['School Van','NC-7890','Demo School Transport','Matara']];
-if((int)($conn->query("SELECT COUNT(*) c FROM vehicles")->fetch_assoc()['c']??0)===0){$s=$conn->prepare("INSERT INTO vehicles(vehicle_type,registration_no,operator_name,route) VALUES(?,?,?,?)");foreach($seedVehicles as $x){$s->bind_param('ssss',$x[0],$x[1],$x[2],$x[3]);$s->execute();}}
+$vehicleCountResult=$conn->query("SELECT COUNT(*) c FROM vehicles");
+if(!$vehicleCountResult){error_log('Could not count vehicles: '.$conn->error);}
+elseif((int)($vehicleCountResult->fetch_assoc()['c']??0)===0){
+    $s=$conn->prepare("INSERT INTO vehicles(vehicle_type,registration_no,operator_name,route) VALUES(?,?,?,?)");
+    if(!$s){error_log('Could not prepare vehicle seeding: '.$conn->error);}
+    else {foreach($seedVehicles as $x){$s->bind_param('ssss',$x[0],$x[1],$x[2],$x[3]);$s->execute();}}
+}
 $docs=[
  ['Conductor License Application','කොන්දොස්තර බලපත්‍ර අයදුම්පත','Conductor_License_Application.pdf'],
  ['Conductor Medical Examination Report','කොන්දොස්තර වෛද්‍ය පරීක්ෂණ වාර්තාව','Conductor_Medical_Examination_Report.pdf'],
@@ -314,11 +385,26 @@ $docs=[
 @$conn->query("UPDATE documents SET active=0 WHERE file_name IN ('passenger_complaint_form.pdf','passenger_service_application.pdf','transport_information_guide.pdf')");
 $findDoc=$conn->prepare('SELECT id FROM documents WHERE file_name=? LIMIT 1');
 $insertDoc=$conn->prepare('INSERT INTO documents(title_en,title_si,file_name,file_path) VALUES(?,?,?,?)');
-foreach($docs as $doc){
- $path='documents/'.$doc[2];
- if(!is_file(__DIR__.'/'.$path)) continue;
- $findDoc->bind_param('s',$doc[2]);$findDoc->execute();$found=$findDoc->get_result()->fetch_assoc();
- if($found){$updateDoc=$conn->prepare('UPDATE documents SET title_en=?,title_si=?,file_path=?,active=1 WHERE id=?');$updateDoc->bind_param('sssi',$doc[0],$doc[1],$path,$found['id']);$updateDoc->execute();}
- else{$insertDoc->bind_param('ssss',$doc[0],$doc[1],$doc[2],$path);$insertDoc->execute();}
+if(!$findDoc){error_log('Could not prepare document lookup: '.$conn->error);}
+if(!$insertDoc){error_log('Could not prepare document seeding: '.$conn->error);}
+if($findDoc && $insertDoc){
+    foreach($docs as $doc){
+        $path='documents/'.$doc[2];
+        if(!is_file(__DIR__.'/'.$path)) continue;
+        $findDoc->bind_param('s',$doc[2]);
+        if(!$findDoc->execute()){error_log('Could not look up document '.$doc[2].': '.$findDoc->error);continue;}
+        $findResult=$findDoc->get_result();
+        if(!$findResult){error_log('Could not read document '.$doc[2].': '.$findDoc->error);continue;}
+        $found=$findResult->fetch_assoc();
+        if($found){
+            $updateDoc=$conn->prepare('UPDATE documents SET title_en=?,title_si=?,file_path=?,active=1 WHERE id=?');
+            if(!$updateDoc){error_log('Could not prepare document update: '.$conn->error);continue;}
+            $updateDoc->bind_param('sssi',$doc[0],$doc[1],$path,$found['id']);
+            if(!$updateDoc->execute()){error_log('Could not update document '.$doc[2].': '.$updateDoc->error);}
+        } else {
+            $insertDoc->bind_param('ssss',$doc[0],$doc[1],$doc[2],$path);
+            if(!$insertDoc->execute()){error_log('Could not seed document '.$doc[2].': '.$insertDoc->error);}
+        }
+    }
 }
 ?>
