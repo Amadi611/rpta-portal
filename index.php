@@ -18,7 +18,6 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
       <p class="home-eyebrow">Southern Province / Sri Lanka</p>
       <h1><?=h(APP_NAME_EN)?></h1>
       <p class="home-service-title">Passenger Transport Services</p>
-      <p class="home-sinhala"><?=h(APP_NAME_SI)?></p>
       <div class="home-actions">
         <?php if(logged_in()):?>
           <a class="home-button home-button-primary" href="<?=role()==='passenger'?'token.php':'dashboard.php'?>"><?=role()==='passenger'?'Request a service token':'Open dashboard'?></a>
@@ -111,7 +110,6 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
       </div>
       <div class="home-document-guide-card">
         <div>
-          <p class="home-document-guide-sinhala" lang="si">ආයතනයට පැමිණීමට පෙර රැගෙන ආ යුතු ලියකියවිලි</p>
           <p>Review the guide before your visit to make sure you bring the required documents.</p>
         </div>
         <a class="home-button home-button-primary" href="<?=h($documentGuideUrl)?>" download>Download PDF / PDF බාගන්න</a>

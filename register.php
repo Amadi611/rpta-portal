@@ -143,7 +143,7 @@ $title='Client Registration / සේවාලාභී ලියාපදිං�
   <?php if($ok):?><div class="notice success" role="status"><?=h($ok)?></div><?php endif;?>
   <div class="registration-cards">
     <?php foreach($clientTypes as $typeKey=>$typeLabel):?>
-      <a class="registration-card <?=$selectedType===$typeKey?'selected':''?>" href="register.php?type=<?=h($typeKey)?>"><span class="registration-card-mark" aria-hidden="true"><?=$clientTypeIcons[$typeKey]?></span><span class="registration-card-label"><span><?=h($typeLabel)?></span><small><?=h($clientTypeSinhala[$typeKey])?></small></span><span class="registration-card-arrow" aria-hidden="true">→</span></a>
+      <a class="registration-card <?=$selectedType===$typeKey?'selected':''?>" href="register.php?type=<?=h($typeKey)?>"><span class="registration-card-mark" aria-hidden="true"><?=$clientTypeIcons[$typeKey]?></span><span class="registration-card-label"><span><?=h($typeLabel)?></span></span><span class="registration-card-arrow" aria-hidden="true">→</span></a>
     <?php endforeach;?>
   </div>
   <?php if($selectedType):?>

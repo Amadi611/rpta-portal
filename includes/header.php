@@ -6,7 +6,7 @@ $currentPage=basename($_SERVER['SCRIPT_NAME']??'');
 $useSoftTheme=!in_array($currentPage,['index.php','login.php'],true);
 ?>
 <!doctype html>
-<html lang="<?= $L==='si'?'si':'en' ?>">
+<html lang="<?=h($L)?>">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width,initial-scale=1">
@@ -14,6 +14,7 @@ $useSoftTheme=!in_array($currentPage,['index.php','login.php'],true);
 	<link rel="stylesheet" href="<?=BASE_URL?>/assets/style.css?v=<?=filemtime(__DIR__.'/../assets/style.css')?>">
 	<link rel="stylesheet" href="<?=BASE_URL?>/assets/home.css?v=<?=filemtime(__DIR__.'/../assets/home.css')?>">
 	<link rel="stylesheet" href="<?=BASE_URL?>/assets/header.css?v=<?=filemtime(__DIR__.'/../assets/header.css')?>">
+	<script defer src="<?=BASE_URL?>/assets/language.js?v=<?=filemtime(__DIR__.'/../assets/language.js')?>"></script>
 	<link rel="stylesheet" href="<?=BASE_URL?>/assets/password-toggle.css?v=<?=filemtime(__DIR__.'/../assets/password-toggle.css')?>">
 	<?php foreach($pageStyles??[] as $pageStyle):$pageStylePath=__DIR__.'/../'.$pageStyle;$pageStyleVersion=is_file($pageStylePath)?filemtime($pageStylePath):'1';?><link rel="stylesheet" href="<?=BASE_URL?>/<?=h($pageStyle)?>?v=<?=$pageStyleVersion?>"><?php endforeach;?>
 	<link rel="stylesheet" href="<?=BASE_URL?>/assets/readability.css?v=<?=filemtime(__DIR__.'/../assets/readability.css')?>">
@@ -24,7 +25,13 @@ $useSoftTheme=!in_array($currentPage,['index.php','login.php'],true);
 	<div class="language-strip">
 		<div class="language-strip-inner">
 			<span class="header-tagline">Connecting you to transport services</span>
-			<div class="header-actions"><a class="lang" href="?lang=si">සිංහල</a><span aria-hidden="true">|</span><a class="lang" href="?lang=en">English</a></div>
+			<div class="header-actions" role="group" aria-label="Select language">
+				<a class="lang" href="<?=h(lang_url('si'))?>" lang="si"<?=$L==='si'?' aria-current="true"':''?>>සිංහල</a>
+				<span aria-hidden="true">|</span>
+				<a class="lang" href="<?=h(lang_url('en'))?>" lang="en"<?=$L==='en'?' aria-current="true"':''?>>English</a>
+				<span aria-hidden="true">|</span>
+				<a class="lang" href="<?=h(lang_url('ta'))?>" lang="ta"<?=$L==='ta'?' aria-current="true"':''?>>தமிழ்</a>
+			</div>
 		</div>
 	</div>
 	<div class="topline">

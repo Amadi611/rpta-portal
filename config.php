@@ -82,8 +82,21 @@ function department_tasks(){
         ]
     ];
 }
-function lang(){ return $_SESSION['lang'] ?? 'si'; }
-if(isset($_GET['lang']) && in_array($_GET['lang'],['si','en'],true)) $_SESSION['lang']=$_GET['lang'];
+function lang(){
+    $language = $_SESSION['lang'] ?? 'si';
+    return in_array($language, ['si', 'en', 'ta'], true) ? $language : 'si';
+}
+function lang_url($language){
+    $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+    if (!is_string($requestPath) || $requestPath === '') {
+        $requestPath = $_SERVER['SCRIPT_NAME'] ?? '/';
+    }
+    $query = [];
+    parse_str($_SERVER['QUERY_STRING'] ?? '', $query);
+    $query['lang'] = $language;
+    return $requestPath.'?'.http_build_query($query);
+}
+if(isset($_GET['lang']) && in_array($_GET['lang'],['si','en','ta'],true)) $_SESSION['lang']=$_GET['lang'];
 
 $tables = [
 "CREATE TABLE IF NOT EXISTS users(id INT AUTO_INCREMENT PRIMARY KEY,full_name VARCHAR(120) NOT NULL,username VARCHAR(80) UNIQUE NOT NULL,password_hash VARCHAR(255) NOT NULL,role ENUM('passenger','data_entry','admin','control_admin','driving_admin','accounts_admin','super_admin','officer_registrar') NOT NULL DEFAULT 'passenger',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
@@ -105,6 +118,39 @@ $tables = [
 "CREATE TABLE IF NOT EXISTS faqs(id INT AUTO_INCREMENT PRIMARY KEY,intent VARCHAR(100) NOT NULL,question TEXT NOT NULL,answer TEXT NOT NULL,language ENUM('en','si') NOT NULL,active TINYINT(1) DEFAULT 1,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB"
 ];
 foreach($tables as $sql) $conn->query($sql);
+
+$adminRecoverySchema = "CREATE TABLE IF NOT EXISTS admin_account_recovery (
+    user_id INT NOT NULL,
+    recovery_email VARCHAR(254) NULL,
+    failed_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    locked_until DATETIME NULL,
+    email_requests TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    email_window_started_at DATETIME NULL,
+    otp_hash VARCHAR(255) NULL,
+    otp_expires_at DATETIME NULL,
+    otp_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    otp_sent_at DATETIME NULL,
+    reset_token_hash CHAR(64) NULL,
+    reset_token_expires_at DATETIME NULL,
+    PRIMARY KEY (user_id),
+    KEY idx_admin_account_recovery_locked_until (locked_until),
+    CONSTRAINT fk_admin_account_recovery_user
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+if (!$conn->query($adminRecoverySchema)) {
+    error_log('Could not create admin_account_recovery: '.$conn->error);
+    http_response_code(503);
+    die('Admin account recovery is temporarily unavailable.');
+}
+$adminRecoveryRows = $conn->query(
+    "INSERT IGNORE INTO admin_account_recovery (user_id)
+     SELECT id FROM users WHERE role IN ('admin', 'super_admin')"
+);
+if (!$adminRecoveryRows) {
+    error_log('Could not initialize admin account recovery records: '.$conn->error);
+    http_response_code(503);
+    die('Admin account recovery is temporarily unavailable.');
+}
 
 $notificationTypeColumn=$conn->query("SHOW COLUMNS FROM client_notifications LIKE 'notification_type'");
 if(!$notificationTypeColumn){
@@ -130,6 +176,7 @@ $schemaRepairs = [
     "ALTER TABLE tokens ADD COLUMN status ENUM('pending','issued','completed','cancelled') DEFAULT 'issued'",
     "ALTER TABLE tokens ADD COLUMN address VARCHAR(255) NULL",
     "ALTER TABLE tokens ADD COLUMN district VARCHAR(80) NULL",
+    "ALTER TABLE tokens ADD COLUMN completion_comment TEXT NULL",
     "ALTER TABLE feedback ADD COLUMN service_area VARCHAR(80) NULL",
     "ALTER TABLE feedback ADD COLUMN recommend ENUM('yes','no') NULL",
     "ALTER TABLE feedback ADD COLUMN service_date DATE NULL",

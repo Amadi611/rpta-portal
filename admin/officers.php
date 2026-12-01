@@ -20,7 +20,7 @@ include '../includes/header.php';
     <?php if(isset($_GET['created'])):?><div class="notice success" role="status">Officer account created successfully.</div><?php endif;?>
     <?php if(can_manage_accounts()):?><div class="admin-nav"><a class="officer-create-button" href="../officer_register.php?department=control">+ Control Officer</a><a class="officer-create-button" href="../officer_register.php?department=accounts">+ Account Officer</a><a class="officer-create-button" href="../officer_register.php?department=driving">+ Driving Officer</a></div><?php endif;?>
     <div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Username</th><th>Position</th><th>Section</th><th>NIC</th><th>Phone</th><th>Email</th><th>Registered</th></tr></thead><tbody>
-        <?php while($officer=$rows->fetch_assoc()):?><tr><td><?=h($officer['full_name'])?></td><td><?=h($officer['username'])?></td><td><?=h($officer['position'])?></td><td><?=h($sectionNames[$officer['department']]??$officer['department'])?></td><td><?=h($officer['nic'])?></td><td><?=h($officer['phone'])?></td><td><?=h($officer['email'])?></td><td><?=h($officer['created_at'])?></td></tr><?php endwhile;?>
+        <?php while($officer=$rows->fetch_assoc()):?><tr><td><?=h($officer['full_name'])?></td><td><?=h($officer['username'])?></td><td><?=h($officer['position'])?></td><td data-i18n-static><?=h($sectionNames[$officer['department']]??$officer['department'])?></td><td><?=h($officer['nic'])?></td><td><?=h($officer['phone'])?></td><td><?=h($officer['email'])?></td><td><?=h($officer['created_at'])?></td></tr><?php endwhile;?>
     </tbody></table></div>
 </div>
 <?php include '../includes/footer.php'; ?>

@@ -16,7 +16,7 @@ $rows=$conn->query('SELECT c.*,u.username FROM complaints c LEFT JOIN users u ON
         <tr><th>Type</th><th>Incident</th><th>Journey</th><th>Details</th><th>Contact</th><th>Passenger</th><th>Status</th><th>Submitted</th></tr>
         <?php while($item=$rows->fetch_assoc()):?>
             <tr>
-                <td><?=h($categoryLabels[$item['category']]??$item['category'])?></td>
+                <td data-i18n-static><?=h($categoryLabels[$item['category']]??$item['category'])?></td>
                 <td><?=h($item['service_date'])?><?=!empty($item['service_time'])?' '.h(substr($item['service_time'],0,5)):''?><br><?=h($item['location']??'')?></td>
                 <td>Bus: <?=h($item['bus_number']??'-')?><br>Route: <?=h($item['route']??'-')?></td>
                 <td class="complaint-description"><?=nl2br(h($item['description']))?></td>
