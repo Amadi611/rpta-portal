@@ -112,7 +112,7 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
       <div class="home-document-guide-card">
         <div class="home-document-link-grid" lang="<?=h(lang())?>">
           <?php foreach($documentSection['documents'] as $document):?>
-            <a class="home-button home-button-primary home-document-button" href="<?=h(BASE_URL.'/documents/'.$document['file'])?>" download><span class="document-pdf-icon" aria-hidden="true">PDF</span><span><?=h($document['label'])?></span></a>
+            <a class="home-button home-button-primary home-document-button" href="<?=h(BASE_URL.'/documents/'.$document['file'])?>" target="_blank" rel="noopener noreferrer"><span class="document-pdf-icon" aria-hidden="true">PDF</span><span><?=h($document['label'])?></span></a>
           <?php endforeach;?>
         </div>
       </div>
