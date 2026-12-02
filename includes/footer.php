@@ -13,6 +13,7 @@
 		</div>
 		<nav class="footer-links" aria-label="Quick links">
 			<h2>Quick links</h2>
+			<a href="<?=BASE_URL?>/index.php#services">Our services</a>
 			<a href="<?=BASE_URL?>/register.php">Client registration</a>
 			<a href="<?=BASE_URL?>/login.php">Login</a>
 		</nav>
