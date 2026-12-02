@@ -159,6 +159,10 @@ if($canViewDashboardCharts){
 	}
 }
 $completionNotifications=[];
+$formatComplaintResponseTimestamp=static function($timestamp){
+	if(!is_string($timestamp)||$timestamp==='') return 'Date/time unavailable / දිනය සහ වේලාව නොමැත';
+	return (new DateTimeImmutable($timestamp,new DateTimeZone('Asia/Colombo')))->format('d M Y, h:i A');
+};
 $complaintResponses=[];
 $newComplaintResponses=[];
 $complaintResponseCategoryLabels=[
@@ -250,7 +254,7 @@ if(completionPopup?.showModal)completionPopup.showModal();
 	<div class="complaint-response-popup-list">
 		<?php foreach($newComplaintResponses as $newComplaintResponse):?>
 			<article class="complaint-response-popup-item">
-				<p class="muted"><?=h($complaintResponseCategoryLabels[$newComplaintResponse['category']]??'Complaint')?> · Responded: <?=h($newComplaintResponse['responded_at']?date('Y-m-d H:i',strtotime($newComplaintResponse['responded_at'])):'—')?></p>
+				<p class="muted"><?=h($complaintResponseCategoryLabels[$newComplaintResponse['category']]??'Complaint')?> · Replied on / පිළිතුරු දිනය: <?=h($formatComplaintResponseTimestamp($newComplaintResponse['responded_at']??null))?></p>
 				<p><?=nl2br(h($newComplaintResponse['response']))?></p>
 			</article>
 		<?php endforeach;?>
@@ -337,7 +341,8 @@ complaintResponsePopup?.addEventListener('close',()=>{
 	<?php if($complaintResponseError):?><div class="notice danger" role="alert">Complaint responses could not be loaded. Please try again later.</div><?php endif;?>
 	<?php foreach($complaintResponses as $complaintResponse):?>
 		<article class="client-complaint-response">
-			<p class="muted"><?=h($complaintResponseCategoryLabels[$complaintResponse['category']]??'Complaint')?> · Responded: <?=h($complaintResponse['responded_at']?date('Y-m-d H:i',strtotime($complaintResponse['responded_at'])):'—')?></p>
+			<p class="muted"><?=h($complaintResponseCategoryLabels[$complaintResponse['category']]??'Complaint')?></p>
+			<p class="muted">Replied on / පිළිතුරු දිනය: <time><?=h($formatComplaintResponseTimestamp($complaintResponse['responded_at']??null))?></time></p>
 			<p><?=nl2br(h($complaintResponse['response']))?></p>
 		</article>
 	<?php endforeach;?>
