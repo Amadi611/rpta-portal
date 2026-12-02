@@ -16,10 +16,6 @@ if($complaintCsrfToken===''){
     $_SESSION['complaint_csrf']=$complaintCsrfToken;
 }
 $userId=(int)$_SESSION['user']['id'];
-$profileStmt=$conn->prepare('SELECT phone FROM passenger_profiles WHERE user_id=? LIMIT 1');
-$profileStmt->bind_param('i',$userId);
-$profileStmt->execute();
-$profile=$profileStmt->get_result()->fetch_assoc()?:[];
 $posted=static function($key,$default=''){
     return isset($_POST[$key]) && is_string($_POST[$key]) ? trim($_POST[$key]) : $default;
 };
@@ -27,7 +23,7 @@ $category=$posted('category');
 $serviceDate=$posted('service_date');
 $serviceTime=$posted('service_time');
 $location=$posted('location');
-$phone=$posted('contact_phone',(string)($profile['phone']??''));
+$phone=$posted('contact_phone');
 $description=$posted('description');
 $error='';
 
