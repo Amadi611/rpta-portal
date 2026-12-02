@@ -8,6 +8,7 @@ $headerCopy=[
 		'brand_alt'=>'දකුණු පළාත් මාර්ගස්ථ මගී ප්‍රවාහන අධිකාරියේ ලාංඡනය',
 		'register'=>'ලියාපදිංචි වන්න',
 		'login'=>'ඇතුළු වන්න',
+		'switch_account'=>'ගිණුම මාරු කරන්න',
 		'logout'=>'පිටවන්න',
 		'home'=>'මුල් පිටුව',
 		'services'=>'අපගේ සේවා',
@@ -24,6 +25,7 @@ $headerCopy=[
 		'brand_alt'=>'Southern Provincial Road Passenger Transport Authority Logo',
 		'register'=>'Register',
 		'login'=>'Login',
+		'switch_account'=>'Switch account',
 		'logout'=>'Logout',
 		'home'=>'Home',
 		'services'=>'Our Services',
@@ -40,6 +42,7 @@ $headerCopy=[
 		'brand_alt'=>'தென் மாகாண வீதிப் பயணிகள் போக்குவரத்து அதிகாரசபையின் சின்னம்',
 		'register'=>'பதிவு செய்க',
 		'login'=>'உள்நுழைக',
+		'switch_account'=>'கணக்கை மாற்று',
 		'logout'=>'வெளியேறு',
 		'home'=>'முகப்பு',
 		'services'=>'எங்கள் சேவைகள்',
@@ -95,6 +98,7 @@ $useSoftTheme=!in_array($currentPage,['index.php','login.php'],true);
 		<a class="brand" href="<?=BASE_URL?>/index.php"><img class="brand-logo" src="<?=h(OFFICIAL_LOGO_URL)?>" onerror="this.onerror=null;this.src='<?=h(OFFICIAL_LOGO_FALLBACK_URL)?>';" alt="<?=h($copy['brand_alt'])?>"></a>
 		<div class="header-account-actions">
 			<?php if(logged_in()):?>
+				<a class="header-account-button" href="<?=BASE_URL?>/login.php"><?=h($copy['switch_account'])?></a>
 				<a class="header-account-button header-account-logout" href="<?=BASE_URL?>/logout.php"><?=h($copy['logout'])?></a>
 			<?php else:?>
 				<a class="header-account-button" href="<?=BASE_URL?>/register.php"><?=h($copy['register'])?></a>
@@ -105,8 +109,6 @@ $useSoftTheme=!in_array($currentPage,['index.php','login.php'],true);
 	<div class="header-nav-row">
 		<nav class="nav">
 			<a href="<?=BASE_URL?>/index.php"><?=h($copy['home'])?></a>
-			<a href="<?=BASE_URL?>/index.php#services"><?=h($copy['services'])?></a>
-			<a href="<?=BASE_URL?>/index.php#about"><?=h($copy['about'])?></a>
 			<a href="<?=BASE_URL?>/index.php#help"><?=h($copy['help'])?></a>
 			<a href="<?=BASE_URL?>/contact.php"><?=h($copy['contact'])?></a>
 			<?php if(logged_in()):?>

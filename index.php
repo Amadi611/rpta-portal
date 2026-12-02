@@ -24,7 +24,7 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
           <a class="home-button home-button-primary" href="<?=role()==='passenger'?'token.php':'dashboard.php'?>"><?=role()==='passenger'?'Request a service token':'Open dashboard'?></a>
         <?php else:?>
           <a class="home-button home-button-primary" href="register.php">Register as a Client</a>
-          <a class="home-button home-button-secondary" href="feedback.php">Feedback</a>
+          <a class="home-button home-button-secondary" href="<?=h(BASE_URL.'/feedback.php')?>">Feedback</a>
         <?php endif;?>
       </div>
       <div class="home-contact"><span>General Contact</span><a href="tel:<?=h(CONTACT_PHONE)?>"><?=h(CONTACT_PHONE)?></a></div>
@@ -118,25 +118,6 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
       </div>
     </div>
   </section>
-  <section class="home-about" id="about" aria-labelledby="home-about-title">
-    <div class="home-services-inner">
-      <div class="home-section-heading">
-        <h2 id="home-about-title">About the Authority</h2>
-      </div>
-      <div class="home-info-grid">
-        <div class="home-info-panel">
-          <p>The Southern Provincial Road Passenger Transport Authority is dedicated to delivering safe, reliable, and efficient public transport services across the province. We work closely with operators, commuters, and service providers to maintain standards, improve access, and support a modern transportation network.</p>
-        </div>
-        <div class="home-info-panel home-info-points">
-          <ul>
-            <li>Passenger transport regulation and monitoring</li>
-            <li>Service token management and public access</li>
-            <li>Documentation, forms, and guidance for commuters</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
   <section class="home-services" id="services" aria-labelledby="home-services-title">
     <div class="home-services-inner">
       <div class="home-services-header">
@@ -187,7 +168,6 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
   <section class="home-next-step home-purpose" aria-labelledby="home-purpose-title">
     <div class="home-next-step-inner">
       <div class="home-purpose-heading">
-        <p class="home-eyebrow home-eyebrow-alt">OUR PURPOSE</p>
         <h2 id="home-purpose-title">Vision &amp; Mission</h2>
         <p>Our commitment to passenger transport across the Southern Province.</p>
       </div>
@@ -217,7 +197,7 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
           <p>Use the portal to register, access documents, request a service token, and track your applications. Our team is ready to help if you need more support.</p>
         </div>
         <nav class="home-help-links" aria-label="Help topics">
-          <a class="home-help-link" href="<?=BASE_URL?>/index.php#services">
+          <a class="home-help-link" href="<?=logged_in() ? BASE_URL.'/dashboard.php' : BASE_URL.'/login.php'?>">
             <span class="home-help-link-icon" aria-hidden="true">01</span>
             <span class="home-help-link-copy"><strong>Register or sign in</strong><small>Choose registration or sign in to your account.</small></span>
             <span class="home-help-link-arrow" aria-hidden="true">→</span>
