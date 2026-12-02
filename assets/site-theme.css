@@ -473,9 +473,9 @@ body.site-soft-theme:has(.dashboard-page--client) {
 }
 
 .site-soft-theme .dashboard-page--officer-registration .admin-dashboard-sidebar {
-	border-color: #c5e7db;
-	background: linear-gradient(135deg, #f8fcfa 0%, #fffaf4 48%, #f4f8ff 100%);
-	box-shadow: 0 12px 28px rgba(65, 103, 113, .12);
+	border-color: transparent;
+	background: transparent;
+	box-shadow: none;
 }
 
 .site-soft-theme .dashboard-page .admin-sidebar-brand,
@@ -488,6 +488,11 @@ body.site-soft-theme:has(.dashboard-page--client) {
 	border-color: rgba(255, 255, 255, .3);
 	background: rgba(255, 255, 255, .12);
 	color: #fff;
+}
+
+.site-soft-theme .dashboard-page .officer-registrar-dashboard .admin-dashboard-sidebar nav a.officer-registration-card:hover,
+.site-soft-theme .dashboard-page .officer-registrar-dashboard .admin-dashboard-sidebar nav a.officer-registration-card:focus-visible {
+	background: var(--officer-card-surface);
 }
 
 .site-soft-theme .dashboard-page .admin-sidebar-icon,

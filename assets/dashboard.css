@@ -1468,14 +1468,11 @@
 }
 
 .dashboard-page--officer-registration .officer-registrar-dashboard .admin-dashboard-sidebar {
-	padding: 20px;
-	border: 1px solid #c5e7db;
-	border-radius: 20px;
-	background:
-		radial-gradient(ellipse at 8% 8%, rgba(79, 181, 130, .18), transparent 38%),
-		radial-gradient(ellipse at 100% 0%, rgba(245, 169, 91, .2), transparent 42%),
-		linear-gradient(125deg, #eaf7f0 0%, #fdf4e9 52%, #edf3ff 100%);
-	box-shadow: 0 12px 28px rgba(65, 103, 113, .12);
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
 	color: #155e57;
 }
 
@@ -1490,10 +1487,6 @@
 		margin-top: 16px;
 		padding: 16px;
 		border-radius: 19px;
-	}
-
-	.dashboard-page--officer-registration .officer-registrar-dashboard .admin-dashboard-sidebar {
-		padding: 14px;
 	}
 }
 
