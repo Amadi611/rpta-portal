@@ -66,7 +66,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 			if(!$complaint||(int)($complaint['user_id']??0)<1){
 				throw new DomainException('This complaint is not linked to a client account and cannot be notified.');
 			}
-			$updateStmt=$conn->prepare('UPDATE complaints SET response=?,responded_at=CURRENT_TIMESTAMP WHERE id=?');
+			$updateStmt=$conn->prepare('UPDATE complaints SET response=?,responded_at=CURRENT_TIMESTAMP,response_seen_at=NULL WHERE id=?');
 			if(!$updateStmt) throw new RuntimeException('Could not prepare complaint response update: '.$conn->error);
 			if(!$updateStmt->bind_param('si',$response,$complaintId)) throw new RuntimeException('Could not bind complaint response update: '.$updateStmt->error);
 			if(!$updateStmt->execute()) throw new RuntimeException('Could not save complaint response: '.$updateStmt->error);

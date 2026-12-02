@@ -1858,6 +1858,7 @@ CREATE TABLE `complaints` (
   `description` text NOT NULL,
   `response` text DEFAULT NULL,
   `responded_at` datetime DEFAULT NULL,
+  `response_seen_at` datetime DEFAULT NULL,
   `status` enum('received','reviewing','resolved') NOT NULL DEFAULT 'received',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

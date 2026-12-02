@@ -12,6 +12,30 @@
 	box-shadow: 0 22px 70px rgba(45, 15, 28, .24);
 }
 
+.complaint-response-popup {
+	width: min(620px, calc(100vw - 32px));
+	overflow-y: auto;
+}
+
+.complaint-response-popup-list {
+	max-height: min(48vh, 400px);
+	margin-top: 14px;
+	overflow-y: auto;
+}
+
+.complaint-response-popup-item {
+	padding: 12px 0;
+	border-top: 1px solid var(--line);
+}
+
+.complaint-response-popup-item p {
+	overflow-wrap: anywhere;
+}
+
+.complaint-response-popup-item p:first-child {
+	margin-top: 0;
+}
+
 .completion-popup::backdrop {
 	background: rgba(39, 19, 28, .42);
 	backdrop-filter: blur(2px);

@@ -22,6 +22,53 @@ $departmentName=$department!==null?department_label($department):null;
 if(empty($_SESSION['token_status_csrf'])) $_SESSION['token_status_csrf']=bin2hex(random_bytes(32));
 $taskStatusCsrfToken=$_SESSION['token_status_csrf'];
 $uid=(int)$_SESSION['user']['id'];
+if($_SERVER['REQUEST_METHOD']==='POST'&&($_POST['action']??'')==='mark_complaint_responses_seen'){
+	header('Content-Type: application/json; charset=utf-8');
+	if($r!=='passenger'){
+		http_response_code(403);
+		echo json_encode(['error'=>'You are not allowed to mark complaint responses as seen.']);
+		exit;
+	}
+	$submittedCsrf=$_POST['csrf_token']??'';
+	$sessionCsrf=$_SESSION['complaint_response_popup_csrf']??'';
+	$responseIds=$_POST['response_ids']??null;
+	if(!is_string($submittedCsrf)||!is_string($sessionCsrf)||!hash_equals($sessionCsrf,$submittedCsrf)){
+		http_response_code(403);
+		echo json_encode(['error'=>'Your session expired. Refresh the dashboard and try again.']);
+		exit;
+	}
+	if(!is_array($responseIds)||!$responseIds||count($responseIds)>10){
+		http_response_code(400);
+		echo json_encode(['error'=>'Invalid complaint response selection.']);
+		exit;
+	}
+	$validResponseIds=[];
+	foreach($responseIds as $responseId){
+		if(!is_string($responseId)||!ctype_digit($responseId)||(int)$responseId<1){
+			http_response_code(400);
+			echo json_encode(['error'=>'Invalid complaint response selection.']);
+			exit;
+		}
+		$validResponseIds[(int)$responseId]=(int)$responseId;
+	}
+	$markResponseSeenStmt=$conn->prepare("UPDATE complaints SET response_seen_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=? AND response IS NOT NULL AND response<>'' AND response_seen_at IS NULL");
+	if(!$markResponseSeenStmt){
+		error_log('Could not prepare complaint response seen update: '.$conn->error);
+		http_response_code(500);
+		echo json_encode(['error'=>'Complaint responses could not be marked as seen.']);
+		exit;
+	}
+	foreach($validResponseIds as $responseId){
+		if(!$markResponseSeenStmt->bind_param('ii',$responseId,$uid)||!$markResponseSeenStmt->execute()){
+			error_log('Could not mark complaint response as seen: '.$markResponseSeenStmt->error);
+			http_response_code(500);
+			echo json_encode(['error'=>'Complaint responses could not be marked as seen.']);
+			exit;
+		}
+	}
+	echo json_encode(['ok'=>true]);
+	exit;
+}
 $tokenSql=$r==='passenger'?'SELECT COUNT(*) c FROM tokens WHERE user_id=?':($department!==null?'SELECT COUNT(*) c FROM tokens WHERE department=?':'SELECT COUNT(*) c FROM tokens');
 $tokenStmt=$conn->prepare($tokenSql);
 if($r==='passenger') $tokenStmt->bind_param('i',$uid); elseif($department!==null) $tokenStmt->bind_param('s',$department);
@@ -113,6 +160,7 @@ if($canViewDashboardCharts){
 }
 $completionNotifications=[];
 $complaintResponses=[];
+$newComplaintResponses=[];
 $complaintResponseCategoryLabels=[
 	'passenger_complaint'=>'Passenger Complaints / මගී පැමිණිලි',
 	'driver_complaint'=>'Driver Complaints / රියදුරු පැමිණිලි',
@@ -152,6 +200,19 @@ if($r==='passenger'){
 			$complaintResponses=$complaintResponseStmt->get_result()->fetch_all(MYSQLI_ASSOC);
 		}
 	}
+	$newComplaintResponseStmt=$conn->prepare("SELECT id,category,response,responded_at FROM complaints WHERE user_id=? AND response IS NOT NULL AND response<>'' AND response_seen_at IS NULL ORDER BY responded_at DESC,id DESC LIMIT 10");
+	if(!$newComplaintResponseStmt){
+		error_log('Could not prepare unseen complaint response query: '.$conn->error);
+		$complaintResponseError=true;
+	}elseif(!$newComplaintResponseStmt->bind_param('i',$uid)||!$newComplaintResponseStmt->execute()){
+		error_log('Could not load unseen complaint responses: '.$newComplaintResponseStmt->error);
+		$complaintResponseError=true;
+	}else{
+		$newComplaintResponses=$newComplaintResponseStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+	}
+	if($newComplaintResponses&&empty($_SESSION['complaint_response_popup_csrf'])){
+		$_SESSION['complaint_response_popup_csrf']=bin2hex(random_bytes(32));
+	}
 	$clientTasksStmt=$conn->prepare('SELECT t.id,t.token_no,t.service_type,t.department,t.preferred_date,t.preferred_time,t.status,EXISTS(SELECT 1 FROM feedback f WHERE f.token_id=t.id AND f.user_id=t.user_id) AS feedback_submitted FROM tokens t WHERE t.user_id=? ORDER BY t.id DESC');
 	$clientTasksStmt->bind_param('i',$uid);
 	$clientTasksStmt->execute();
@@ -180,6 +241,39 @@ const completionPopup=document.getElementById('completionPopup');
 completionPopup?.querySelectorAll('[data-close-completion]').forEach(button=>button.addEventListener('click',()=>completionPopup.close()));
 completionPopup?.addEventListener('click',event=>{if(event.target===completionPopup)completionPopup.close()});
 if(completionPopup?.showModal)completionPopup.showModal();
+</script>
+<?php endif;?>
+<?php if($r==='passenger' && $newComplaintResponses):?>
+<dialog class="completion-popup complaint-response-popup" id="complaintResponsePopup" aria-labelledby="complaintResponsePopupTitle">
+	<div class="completion-popup-header"><span class="badge">COMPLAINT RESPONSE / පැමිණිල්ලට පිළිතුර</span><button class="completion-popup-close" type="button" data-close-complaint-response aria-label="Close complaint response notification">×</button></div>
+	<h2 id="complaintResponsePopupTitle">A response to your complaint has arrived</h2>
+	<div class="complaint-response-popup-list">
+		<?php foreach($newComplaintResponses as $newComplaintResponse):?>
+			<article class="complaint-response-popup-item">
+				<p class="muted"><?=h($complaintResponseCategoryLabels[$newComplaintResponse['category']]??'Complaint')?> · <?=h($newComplaintResponse['responded_at'])?></p>
+				<p><?=nl2br(h($newComplaintResponse['response']))?></p>
+			</article>
+		<?php endforeach;?>
+	</div>
+	<div class="completion-popup-actions"><button class="primary-btn" type="button" data-close-complaint-response>Close</button></div>
+</dialog>
+<script>
+const complaintResponsePopup=document.getElementById('complaintResponsePopup');
+complaintResponsePopup?.querySelectorAll('[data-close-complaint-response]').forEach(button=>button.addEventListener('click',()=>complaintResponsePopup.close()));
+complaintResponsePopup?.addEventListener('click',event=>{if(event.target===complaintResponsePopup)complaintResponsePopup.close()});
+function showComplaintResponsePopup(){if(complaintResponsePopup?.showModal)complaintResponsePopup.showModal()}
+const activeCompletionPopup=document.getElementById('completionPopup');
+if(activeCompletionPopup?.open)activeCompletionPopup.addEventListener('close',showComplaintResponsePopup,{once:true});
+else showComplaintResponsePopup();
+complaintResponsePopup?.addEventListener('close',()=>{
+	const markSeenData=new FormData();
+	markSeenData.append('action','mark_complaint_responses_seen');
+	markSeenData.append('csrf_token',<?=json_encode($_SESSION['complaint_response_popup_csrf'],JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT)?>);
+	<?=json_encode(array_map('intval',array_column($newComplaintResponses,'id')),JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT)?>.forEach(id=>markSeenData.append('response_ids[]',String(id)));
+	fetch('dashboard.php',{method:'POST',body:markSeenData,credentials:'same-origin',keepalive:true}).then(response=>{
+		if(!response.ok)throw new Error('HTTP '+response.status);
+	}).catch(error=>console.error('Could not mark complaint responses as seen:',error));
+},{once:true});
 </script>
 <?php endif;?>
 <div class="page dashboard-page<?=$r==='passenger'?' dashboard-page--client':($department!==null?' dashboard-page--'.h($department):'')?>"><div class="section-title"><div><span class="badge"><?=$r==='passenger'?'CLIENT / සේවාලාභියා':($department!==null?h($departmentName):h(strtoupper(str_replace('_',' ',$r))))?></span><h2><?=h($title)?></h2><p class="muted">Welcome, <?=h($name)?>. / සාදරයෙන් පිළිගනිමු, <?=h($name)?>.</p></div><div class="dashboard-title-actions"><?php if(can_register_officers()):?><a class="primary-btn" href="officer_register.php">Officer Registration</a><?php endif;?><a class="danger-btn logout-btn" href="logout.php">Logout / පිටවීම</a></div></div>

@@ -117,7 +117,7 @@ $tables = [
 "CREATE TABLE IF NOT EXISTS contact_messages(id INT AUTO_INCREMENT PRIMARY KEY,name VARCHAR(120) NOT NULL,email VARCHAR(254) NOT NULL,message TEXT NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,KEY idx_contact_messages_created(created_at)) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS feedback(id INT AUTO_INCREMENT PRIMARY KEY,chat_session_id INT NULL,user_id INT NULL,token_id INT NULL,rating TINYINT NOT NULL,note VARCHAR(500) NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS client_notifications(id INT AUTO_INCREMENT PRIMARY KEY,user_id INT NOT NULL,token_id INT NOT NULL,message VARCHAR(255) NULL,is_read TINYINT(1) NOT NULL DEFAULT 0,notification_type VARCHAR(40) NOT NULL DEFAULT 'task_completed',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,UNIQUE KEY uq_client_notifications_token_type(token_id,notification_type),KEY idx_client_notifications_user_created(user_id,created_at)) ENGINE=InnoDB",
-"CREATE TABLE IF NOT EXISTS complaints(id INT AUTO_INCREMENT PRIMARY KEY,user_id INT NULL,category VARCHAR(80) NOT NULL,bus_number VARCHAR(40) NULL,route VARCHAR(160) NULL,service_date DATE NULL,service_time TIME NULL,location VARCHAR(200) NULL,contact_phone VARCHAR(30) NOT NULL,contact_email VARCHAR(120) NULL,description TEXT NOT NULL,response TEXT NULL,responded_at DATETIME NULL,status ENUM('received','reviewing','resolved') NOT NULL DEFAULT 'received',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,KEY idx_complaints_user_responded(user_id,responded_at)) ENGINE=InnoDB",
+"CREATE TABLE IF NOT EXISTS complaints(id INT AUTO_INCREMENT PRIMARY KEY,user_id INT NULL,category VARCHAR(80) NOT NULL,bus_number VARCHAR(40) NULL,route VARCHAR(160) NULL,service_date DATE NULL,service_time TIME NULL,location VARCHAR(200) NULL,contact_phone VARCHAR(30) NOT NULL,contact_email VARCHAR(120) NULL,description TEXT NOT NULL,response TEXT NULL,responded_at DATETIME NULL,response_seen_at DATETIME NULL,status ENUM('received','reviewing','resolved') NOT NULL DEFAULT 'received',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,KEY idx_complaints_user_responded(user_id,responded_at)) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS tokens(id INT AUTO_INCREMENT PRIMARY KEY,token_no VARCHAR(40) UNIQUE NOT NULL,user_id INT NULL,full_name VARCHAR(120) NOT NULL,nic VARCHAR(30) NOT NULL,phone VARCHAR(30) NOT NULL,email VARCHAR(120) NULL,address VARCHAR(255) NULL,district VARCHAR(80) NULL,bus_number VARCHAR(40) NULL,route VARCHAR(160) NULL,vehicle_type VARCHAR(80) NULL,vehicle_no VARCHAR(40) NULL,bus_stand VARCHAR(160) NULL,service_type VARCHAR(160) NOT NULL,department VARCHAR(40) NULL,preferred_date DATE NOT NULL,preferred_time VARCHAR(20) NOT NULL,purpose VARCHAR(255) NULL,additional_details TEXT NULL,status ENUM('pending','issued','completed','cancelled') DEFAULT 'pending',status_comment TEXT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS documents(id INT AUTO_INCREMENT PRIMARY KEY,title_en VARCHAR(200) NOT NULL,title_si VARCHAR(200) NOT NULL,file_name VARCHAR(255) NOT NULL,file_path VARCHAR(255) NOT NULL,active TINYINT(1) DEFAULT 1,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS events(id INT AUTO_INCREMENT PRIMARY KEY,title VARCHAR(180) NOT NULL,description TEXT NULL,event_date DATE NULL,image_path VARCHAR(255) NOT NULL,active TINYINT(1) NOT NULL DEFAULT 1,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
@@ -127,7 +127,8 @@ foreach($tables as $sql) $conn->query($sql);
 
 $complaintResponseColumns=[
     'response'=>'TEXT NULL',
-    'responded_at'=>'DATETIME NULL'
+    'responded_at'=>'DATETIME NULL',
+    'response_seen_at'=>'DATETIME NULL'
 ];
 foreach($complaintResponseColumns as $column=>$definition){
     $columnResult=$conn->query("SHOW COLUMNS FROM complaints LIKE '$column'");
@@ -136,8 +137,14 @@ foreach($complaintResponseColumns as $column=>$definition){
         http_response_code(503);
         die('Complaint responses are temporarily unavailable.');
     }
-    if($columnResult->num_rows===0 && !$conn->query("ALTER TABLE complaints ADD COLUMN `$column` $definition")){
+    $columnWasMissing=$columnResult->num_rows===0;
+    if($columnWasMissing && !$conn->query("ALTER TABLE complaints ADD COLUMN `$column` $definition")){
         error_log('Could not add complaints.'.$column.': '.$conn->error);
+        http_response_code(503);
+        die('Complaint responses are temporarily unavailable.');
+    }
+    if($column==='response_seen_at' && $columnWasMissing && !$conn->query("UPDATE complaints SET response_seen_at=responded_at WHERE response_seen_at IS NULL AND response IS NOT NULL AND response<>'' AND responded_at IS NOT NULL")){
+        error_log('Could not initialize existing complaint response visibility: '.$conn->error);
         http_response_code(503);
         die('Complaint responses are temporarily unavailable.');
     }
