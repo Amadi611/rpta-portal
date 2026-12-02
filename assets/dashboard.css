@@ -1529,6 +1529,27 @@ body.site-soft-theme .dashboard-page .department-task-card .table td:nth-child(7
 body.site-soft-theme .dashboard-page .department-task-card .table th:nth-child(8),
 body.site-soft-theme .dashboard-page .department-task-card .table td:nth-child(8) { width: 13%; }
 
+.department-dashboard-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	margin-top: 16px;
+}
+
+.department-dashboard-actions .table-link {
+	margin-top: 0;
+}
+
+.dashboard-page--accounts .admin-dashboard-sidebar {
+	min-height: 0;
+}
+
+.dashboard-page--accounts .department-task-card {
+	width: fit-content;
+	max-width: 100%;
+}
+
 @media (max-width: 700px) {
 	body.site-soft-theme .dashboard-page .department-task-card .table th,
 	body.site-soft-theme .dashboard-page .department-task-card .table td {

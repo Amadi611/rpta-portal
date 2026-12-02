@@ -19,8 +19,6 @@ $showStaffNavigation=is_staff();
 $department=staff_department();
 $canUpdateStatus=in_array($r,['control_admin','driving_admin','accounts_admin'],true);
 $departmentName=$department!==null?department_label($department):null;
-if(empty($_SESSION['token_status_csrf'])) $_SESSION['token_status_csrf']=bin2hex(random_bytes(32));
-$taskStatusCsrfToken=$_SESSION['token_status_csrf'];
 $uid=(int)$_SESSION['user']['id'];
 if($_SERVER['REQUEST_METHOD']==='POST'&&($_POST['action']??'')==='mark_complaint_responses_seen'){
 	header('Content-Type: application/json; charset=utf-8');
@@ -280,7 +278,7 @@ complaintResponsePopup?.addEventListener('close',()=>{
 },{once:true});
 </script>
 <?php endif;?>
-<div class="page dashboard-page<?=$r==='passenger'?' dashboard-page--client':($department!==null?' dashboard-page--'.h($department):'')?>"><div class="section-title"><div><span class="badge"><?=$r==='passenger'?'CLIENT / සේවාලාභියා':($department!==null?h($departmentName):h(strtoupper(str_replace('_',' ',$r))))?></span><h2><?=h($title)?></h2><p class="muted">Welcome, <?=h($name)?>. / සාදරයෙන් පිළිගනිමු, <?=h($name)?>.</p></div><div class="dashboard-title-actions"><?php if(can_register_officers()):?><a class="primary-btn" href="officer_register.php">Officer Registration</a><?php endif;?><a class="danger-btn logout-btn" href="logout.php">Logout / පිටවීම</a></div></div>
+<div class="page dashboard-page<?=$r==='passenger'?' dashboard-page--client':($department!==null?' dashboard-page--'.h($department):'')?>"><div class="section-title"><div><span class="badge"><?=$r==='passenger'?'CLIENT / පාරිභෝගිකයා':($department!==null?h($departmentName):h(strtoupper(str_replace('_',' ',$r))))?></span><h2><?=h($title)?></h2><p class="muted">Welcome, <?=h($name)?>. / සාදරයෙන් පිළිගනිමු, <?=h($name)?>.</p></div><div class="dashboard-title-actions"><?php if(can_register_officers()):?><a class="primary-btn" href="officer_register.php">Officer Registration</a><?php endif;?><a class="danger-btn logout-btn" href="logout.php">Logout / පිටවීම</a></div></div>
 <?php if(isset($_GET['officer_created'])):?><div class="notice success" role="status">Officer account created successfully.</div><?php endif;?>
 <?php if($canUpdateStatus && isset($_GET['task_updated']) && $_GET['task_updated']==='1'):?><div class="notice success" role="status">Task status saved.</div><?php endif;?>
 <?php if($notificationError!==''):?><div class="notice danger" role="alert"><?=h($notificationError)?></div><?php endif;?>
@@ -514,49 +512,13 @@ complaintResponsePopup?.addEventListener('close',()=>{
 })();
 </script>
 <?php endif;?>
-<?php if($department!==null):
-	$taskQuery=$conn->prepare('SELECT id,token_no,full_name,service_type,created_at,preferred_date,preferred_time,status,status_comment,completion_comment FROM tokens WHERE department=? ORDER BY id DESC LIMIT 8');
-	$taskQuery->bind_param('s',$department);
-	$taskQuery->execute();
-	$departmentTasksRows=$taskQuery->get_result();
-?>
+<?php if($department!==null):?>
 <div class="card department-dashboard department-task-card">
 	<h3><?=h($departmentName)?> Section Tasks</h3>
-	<div class="table-wrap"><table class="table">
-		<thead><tr><th>Token</th><th>Client</th><th>Task</th><th>Token issued at</th><th>Appointment date</th><th>Appointment time</th><th>Status</th><?php if($canUpdateStatus):?><th>Update</th><?php endif;?><th>Officer comment</th></tr></thead>
-		<tbody><?php while($task=$departmentTasksRows->fetch_assoc()):$taskIssuedAt=$task['created_at']?date('Y-m-d H:i',strtotime($task['created_at'])):'—';$taskStatusFormId='dashboard-task-status-'.(int)$task['id'];?>
-			<tr>
-				<td><?=h($task['token_no'])?></td><td><?=h($task['full_name'])?></td><td><?=h($task['service_type'])?></td>
-				<td><?=h($taskIssuedAt)?></td><td><?=h($task['preferred_date'])?></td><td><?=h($task['preferred_time'])?></td>
-				<td><?=h($task['status']==='completed'?'Completed':'Pending')?></td>
-				<?php if($canUpdateStatus):?><td><form id="<?=h($taskStatusFormId)?>" class="department-task-status-form" method="post" action="admin/tokens.php">
-					<input type="hidden" name="token_id" value="<?=(int)$task['id']?>">
-					<input type="hidden" name="csrf_token" value="<?=h($taskStatusCsrfToken)?>">
-					<input type="hidden" name="return_to" value="dashboard">
-					<select name="status" aria-label="Task status">
-						<option value="pending" <?=$task['status']!=='completed'?'selected':''?>>Pending</option>
-						<option value="completed" <?=$task['status']==='completed'?'selected':''?>>Completed</option>
-					</select>
-					<button class="soft-btn" type="submit">Save</button>
-				</form></td><?php endif;?>
-				<td data-user-content><?php $taskComment=trim((string)($task['completion_comment']??''));if($taskComment==='') $taskComment=trim((string)($task['status_comment']??''));?><?=$taskComment!==''?nl2br(h($taskComment)):'—'?></td>
-			</tr>
-		<?php endwhile;?></tbody>
-	</table></div>
-	<a class="table-link" href="admin/tokens.php">Open section task manager</a>
-</div>
-<?php
-	$customerQuery=$conn->prepare('SELECT u.full_name,p.customer_type,p.nic,p.phone FROM users u JOIN passenger_profiles p ON p.user_id=u.id WHERE p.department=? ORDER BY u.id DESC LIMIT 8');
-	$customerQuery->bind_param('s',$department);
-	$customerQuery->execute();
-	$sectionClients=$customerQuery->get_result();
-?>
-<div class="card department-dashboard department-client-card">
-	<h3><?=h($departmentName)?> Section Clients</h3>
-	<div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Client type</th><th>NIC</th><th>Phone</th></tr></thead><tbody>
-		<?php while($customer=$sectionClients->fetch_assoc()):?><tr><td><?=h($customer['full_name'])?></td><td><?=h($customer['customer_type'])?></td><td><?=h($customer['nic'])?></td><td><?=h($customer['phone'])?></td></tr><?php endwhile;?>
-	</tbody></table></div>
-	<a class="table-link" href="admin/passengers.php">Open section customer records</a>
+	<div class="department-dashboard-actions">
+		<a class="table-link" href="admin/passengers.php">Open section customer records</a>
+		<a class="table-link" href="admin/tokens.php">Open section task manager</a>
+	</div>
 </div>
 <?php endif;?>
 <?php if($showStaffNavigation):?></div></div><?php endif;?>
@@ -567,7 +529,7 @@ complaintResponsePopup?.addEventListener('close',()=>{
 	<div class="access-card-content">
 		<div class="access-card-heading">
 				<div><span class="access-card-eyebrow"><?=$r==='passenger'?'YOUR WORKSPACE / ඔබගේ සේවා පුවරුව':'YOUR WORKSPACE'?></span><h3 id="access-card-title">Access</h3></div>
-				<span class="access-card-role"><?=$r==='passenger'?'CLIENT / සේවාලාභියා':h(strtoupper(str_replace('_',' ',$r)))?></span>
+				<span class="access-card-role"><?=$r==='passenger'?'CLIENT / පාරිභෝගිකයා':h(strtoupper(str_replace('_',' ',$r)))?></span>
 		</div>
 		<p><?php if($r==='super_admin'):?>Full system access: token records, feedback, passengers, officer accounts, data entry, FAQ/AI knowledge and documents.<?php elseif($r==='admin'):?>Administrative access: token records, passenger and officer accounts, feedback and documents.<?php elseif($r==='data_entry'):?>Data Entry access: enter, edit and delete operational data, passenger and officer records, vehicles, bus stands, services and FAQ knowledge.<?php elseif($department!==null):?><?=h($departmentName)?> section access: review assigned token requests, manage client and officer records, and view documents.<?php else:?>Client access: registration, token requests, documents, officer directory and SPRPTA support. / සේවාලාභී ප්‍රවේශය: ලියාපදිංචිය, ටෝකන් ඉල්ලීම්, ලිපි ලේඛන, නිලධාරී නාමාවලිය සහ SPRPTA සහාය.<?php endif;?></p>
 	</div>

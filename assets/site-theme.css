@@ -136,6 +136,58 @@ body.site-soft-theme:has(.dashboard-page--client) {
 	color: #382b30;
 }
 
+.date-range-filter {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: 12px;
+	margin: 0 0 18px;
+	padding: 16px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: #fff;
+}
+
+.date-range-filter-title {
+	flex-basis: 100%;
+	color: var(--deep);
+	font-weight: 800;
+}
+
+.date-range-filter label {
+	display: grid;
+	gap: 5px;
+	min-width: 150px;
+	font-size: 13px;
+}
+
+.date-range-filter input[type="date"] {
+	min-height: 40px;
+	padding: 7px 10px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: #fff;
+	color: var(--deep);
+	font: inherit;
+}
+
+.date-range-filter-actions {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.date-range-filter-actions .primary-btn,
+.date-range-filter-actions .secondary-btn {
+	min-height: 40px;
+}
+
+.date-range-filter-clear {
+	color: var(--maroon);
+	font-weight: 700;
+	text-decoration: underline;
+}
+
 .site-soft-theme input:focus,
 .site-soft-theme select:focus,
 .site-soft-theme textarea:focus {
