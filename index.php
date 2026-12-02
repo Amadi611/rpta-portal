@@ -118,53 +118,6 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
       </div>
     </div>
   </section>
-  <section class="home-services" id="services" aria-labelledby="home-services-title">
-    <div class="home-services-inner">
-      <div class="home-services-header">
-        <h2 id="home-services-title">How can we help you today?</h2>
-        <span>Choose a service to get started</span>
-      </div>
-      <div class="home-service-grid home-service-grid-portal">
-        <a class="home-service home-service-card" href="<?=BASE_URL?>/register.php">
-          <span class="home-service-icon home-service-icon-register" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <circle cx="12" cy="8" r="3.2" stroke="currentColor" stroke-width="1.8"/>
-              <path d="M5.5 18.2a6.5 6.5 0 0 1 13 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-              <path d="M18.8 5.5v5.2M16.2 8h5.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-            </svg>
-          </span>
-          <h3>Client registration</h3>
-          <p>New to the portal? Start here to create your client account.</p>
-          <span class="home-service-action">Start registration <span aria-hidden="true">→</span></span>
-        </a>
-        <a class="home-service home-service-card" href="<?=logged_in() ? BASE_URL.'/dashboard.php' : BASE_URL.'/login.php'?>">
-          <span class="home-service-icon home-service-icon-account" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M7 6.5h10a2.5 2.5 0 0 1 2.5 2.5v8A2.5 2.5 0 0 1 17 19.5H7A2.5 2.5 0 0 1 4.5 17V9A2.5 2.5 0 0 1 7 6.5Z" stroke="currentColor" stroke-width="1.8"/>
-              <path d="M8 10h8M8 13.5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-              <path d="M15.8 17.2 18.5 14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-              <path d="M15.8 14.5 18.5 17.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-            </svg>
-          </span>
-          <h3>Your online account</h3>
-          <p>Already registered? Sign in to continue to your account.</p>
-          <span class="home-service-action"><?=logged_in() ? 'Open dashboard' : 'Login to your account'?> <span aria-hidden="true">→</span></span>
-        </a>
-        <button class="home-service home-service-card home-service-button" id="homeAssistant" type="button" onclick="document.getElementById('chatBox').classList.add('open');document.getElementById('chatInput').focus()">
-          <span class="home-service-icon home-service-icon-help" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M7 6.5h10a2.5 2.5 0 0 1 2.5 2.5v6A2.5 2.5 0 0 1 17 17.5h-7L6 20v-2.5A2.5 2.5 0 0 1 3.5 15V9A2.5 2.5 0 0 1 6 6.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-              <path d="M10.2 10.3a2.2 2.2 0 0 1 4.1 1.4c0 1.3-1.3 1.7-1.8 2.2-.4.4-.5.8-.5 1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="12" cy="15.7" r="1" fill="currentColor"/>
-            </svg>
-          </span>
-          <h3>Help &amp; enquiries</h3>
-          <p>Not sure where to begin? Get in touch for help with your next step.</p>
-          <span class="home-service-action">Find support <span aria-hidden="true">→</span></span>
-        </button>
-      </div>
-    </div>
-  </section>
   <section class="home-next-step home-purpose" aria-labelledby="home-purpose-title">
     <div class="home-next-step-inner">
       <div class="home-purpose-heading">
@@ -198,7 +151,7 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
           <p>Use the portal to register, access documents, request a service token, and track your applications. Our team is ready to help if you need more support.</p>
         </div>
         <nav class="home-help-links" aria-label="Help topics">
-          <a class="home-help-link" href="<?=BASE_URL?>/index.php#services">
+          <a class="home-help-link" href="<?=logged_in() ? BASE_URL.'/dashboard.php' : BASE_URL.'/login.php'?>">
             <span class="home-help-link-icon" aria-hidden="true">01</span>
             <span class="home-help-link-copy"><strong>Register or sign in</strong><small>Choose registration or sign in to your account.</small></span>
             <span class="home-help-link-arrow" aria-hidden="true">→</span>
