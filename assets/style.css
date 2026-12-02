@@ -75,3 +75,17 @@
 .quick-q{font-weight:700}
 .bubble{font-weight:600}
 .chat-doc a{font-weight:800}
+.complaint-date-filter{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin:18px 0;padding:16px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.complaint-date-filter>div{min-width:190px}
+.complaint-date-filter label{margin-top:0}
+.complaint-date-filter-actions{display:flex;gap:8px;align-items:center}
+.complaint-response-form{display:grid;gap:8px;min-width:230px}
+.complaint-response-form textarea{min-height:90px;padding:9px;font-size:12px}
+.complaint-response-saved{max-width:320px;margin-bottom:10px;padding:10px;border:1px solid #cce4d2;border-radius:9px;background:#f3fbf5}
+.complaint-response-saved small{display:block;margin-top:3px;color:var(--muted)}
+.complaint-response-saved p{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.client-complaint-responses{margin:18px 0}
+.client-complaint-responses h3{margin-top:0;color:var(--maroon2)}
+.client-complaint-response{padding:10px 0;border-top:1px solid var(--line)}
+.client-complaint-response .muted{margin:0 0 6px}
+.client-complaint-response>p:last-child{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
