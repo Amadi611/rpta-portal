@@ -24,7 +24,7 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
           <a class="home-button home-button-primary" href="<?=role()==='passenger'?'token.php':'dashboard.php'?>"><?=role()==='passenger'?'Request a service token':'Open dashboard'?></a>
         <?php else:?>
           <a class="home-button home-button-primary" href="register.php">Register as a Client</a>
-          <a class="home-button home-button-secondary" href="feedback.php">Feedback</a>
+          <a class="home-button home-button-secondary" href="<?=h(BASE_URL.'/feedback.php')?>">Feedback</a>
         <?php endif;?>
       </div>
       <div class="home-contact"><span>General Contact</span><a href="tel:<?=h(CONTACT_PHONE)?>"><?=h(CONTACT_PHONE)?></a></div>
@@ -121,7 +121,11 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
   <section class="home-services" id="services" aria-labelledby="home-services-title">
     <div class="home-services-inner">
       <div class="home-services-header">
+<<<<<<< HEAD
         <h2 id="home-services-title">How can we help you?</h2>
+=======
+        <h2 id="home-services-title">How can we help you today?</h2>
+>>>>>>> df78d2ac7d05359ac68142433cd14aa8ed937f17
         <span>Choose a service to get started</span>
       </div>
       <div class="home-service-grid home-service-grid-portal">
@@ -168,7 +172,6 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
   <section class="home-next-step home-purpose" aria-labelledby="home-purpose-title">
     <div class="home-next-step-inner">
       <div class="home-purpose-heading">
-        <p class="home-eyebrow home-eyebrow-alt">OUR PURPOSE</p>
         <h2 id="home-purpose-title">Vision &amp; Mission</h2>
         <p>Our commitment to passenger transport across the Southern Province.</p>
       </div>

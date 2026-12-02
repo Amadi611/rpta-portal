@@ -177,7 +177,7 @@
 .client-dashboard-actions {
 	display: grid;
 	width: min(100%, 1180px);
-	grid-template-columns: repeat(4, minmax(0, 1fr));
+	grid-template-columns: repeat(5, minmax(0, 1fr));
 	gap: 12px;
 }
 
@@ -258,6 +258,20 @@
 	--action-border: #e8cbd2;
 	--action-surface: #fff9f5;
 	--action-icon: #f6e8df;
+}
+
+.client-dashboard-action-feedback {
+	--action-color: #52677f;
+	--action-border: #cbd6e5;
+	--action-surface: #f4f7fb;
+	--action-icon: #e4eaf2;
+}
+
+.dashboard-page--client .client-dashboard-action-feedback {
+	--action-color: #52677f;
+	--action-border: #cbd6e5;
+	--action-surface: #f7f9fc;
+	--action-icon: #e4eaf2;
 }
 
 .dashboard-page--client .client-dashboard-action {

@@ -195,9 +195,10 @@ if(completionPopup?.showModal)completionPopup.showModal();
 	<div class="client-dashboard-primary">
 		<nav class="client-dashboard-actions" aria-label="Client shortcuts / සේවාලාභී කෙටිමං">
 			<a class="client-dashboard-action client-dashboard-action-token" href="token.php"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8m-8 4h8m-8 4h4"/></svg><span>Get Token / ටෝකනයක් ලබාගන්න</span></a>
-			<a class="client-dashboard-action client-dashboard-action-documents" href="documents.php"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h5M8 13h8m-8 4h8"/></svg><span>Documents / ලිපි ලේඛන</span><small>ඔබට අවශ්‍ය ලිපි ලේඛන</small></a>
+			<a class="client-dashboard-action client-dashboard-action-documents" href="documents.php"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h5M8 13h8m-8 4h8"/></svg><span>Documents</span></a>
 			<a class="client-dashboard-action client-dashboard-action-officers" href="officers.php"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m1-9a3 3 0 1 0 0-6m1 9a5 5 0 0 1 4 5"/></svg><span>Officer Directory / නිලධාරී නාමාවලිය</span></a>
 			<a class="client-dashboard-action client-dashboard-action-complaint" href="complaint.php"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4m0 3h.01"/></svg><span>Make a Complaint / පැමිණිල්ලක් ඉදිරිපත් කරන්න</span></a>
+			<a class="client-dashboard-action client-dashboard-action-feedback" href="feedback.php"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2 1.5-4A7.5 7.5 0 1 1 20 11.5Z"/><path d="m12.5 7 .9 2.1 2.3.2-1.8 1.4.6 2.2-2-1.2-2 1.2.6-2.2-1.8-1.4 2.3-.2z"/></svg><span>Feedback / ප්‍රතිචාර</span></a>
 		</nav>
 		<div class="client-document-guide">
 			<strong><?=h($clientDocumentSection['title'])?></strong>

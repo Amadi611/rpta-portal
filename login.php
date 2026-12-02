@@ -1,13 +1,11 @@
 <?php
 require_once __DIR__.'/config.php';
 require_once __DIR__.'/includes/admin_auth.php';
-if(logged_in()) redirect('dashboard.php');
 $err='';
+$existingUser=logged_in()?$_SESSION['user']:null;
 $recovered=!empty($_SESSION['admin_password_recovered']);
 unset($_SESSION['admin_password_recovered']);
 if($_SERVER['REQUEST_METHOD']==='POST'){
-	unset($_SESSION['user']);
-	session_regenerate_id(true);
 	$username=isset($_POST['username'])&&is_string($_POST['username'])?trim($_POST['username']):'';
 	$password=isset($_POST['password'])&&is_string($_POST['password'])?$_POST['password']:'';
 	if(!admin_auth_csrf_valid('login_csrf',$_POST['csrf_token']??null)){
@@ -29,6 +27,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 				$lockedUntil=$security['locked_until']??null;
 				if($lockedUntil!==null&&new DateTimeImmutable($lockedUntil,new DateTimeZone('UTC'))>new DateTimeImmutable('now',new DateTimeZone('UTC'))){
 					$pdo->commit();
+					unset($_SESSION['user']);
 					$_SESSION['admin_recovery_user_id']=(int)$user['id'];
 					session_regenerate_id(true);
 					redirect('admin_account_recovery.php');
@@ -40,6 +39,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 				if(password_verify($password,$user['password_hash'])){
 					admin_auth_reset_state($pdo,(int)$user['id']);
 					$pdo->commit();
+					session_regenerate_id(true);
 					$_SESSION['user']=[
 						'id'=>(int)$user['id'],
 						'full_name'=>$user['full_name'],
@@ -62,11 +62,13 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 				}
 				$pdo->commit();
 				if($failedAttempts>=5){
+					unset($_SESSION['user']);
 					$_SESSION['admin_recovery_user_id']=(int)$user['id'];
 					session_regenerate_id(true);
 					redirect('admin_account_recovery.php');
 				}
 			}elseif($user&&password_verify($password,$user['password_hash'])){
+				session_regenerate_id(true);
 				$_SESSION['user']=[
 					'id'=>(int)$user['id'],
 					'full_name'=>$user['full_name'],
@@ -108,6 +110,7 @@ include __DIR__.'/includes/header.php';
 		<?php if($err):?><div class="notice danger" role="alert"><?=h($err)?></div><?php endif;?>
 		<form method="post" autocomplete="off">
 			<input type="hidden" name="csrf_token" value="<?=h($loginCsrfToken)?>">
+			<?php if($existingUser):?><div class="notice info" role="status">Currently signed in as <?=h($existingUser['full_name'])?>. Signing in below will switch accounts.</div><?php endif;?>
 			<label>Username / පරිශීලක නාමය</label><input name="username" placeholder="Enter username" autocomplete="username" required>
 			<label>Password / මුරපදය</label><input type="password" name="password" placeholder="Enter password" autocomplete="current-password" required>
 			<div class="login-forgot"><a href="forgot_password.php">Forgot password?</a></div>
