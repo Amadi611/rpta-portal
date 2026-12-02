@@ -1,8 +1,7 @@
 <?php
 return [
 	'si'=>[
-		'title'=>'බලපත්‍ර අයදුම්පත් සහ සංශෝධන',
-		'home_title'=>'ආයතනයට පැමිණීමට පෙර රැගෙන ආ යුතු ලියකියවිලි',
+		'title'=>'ආයතනයට පැමිණීමට පෙර රැගෙන ආ යුතු ලියකියවිලි',
 		'documents'=>[
 			['file'=>'permit-amendment-owner-deceased.pdf','label'=>'හිමිකරු මිය ගිය විට බලපත්‍ර සංශෝධනය'],
 			['file'=>'bus-conductor-license-amendment.pdf','label'=>'බස් කොන්දොස්තර බලපත්‍ර අලුත්වැඩියා'],
@@ -11,8 +10,7 @@ return [
 		]
 	],
 	'en'=>[
-		'title'=>'Permit and Licence Forms',
-		'home_title'=>'Documents to Bring Before Visiting the Institution',
+		'title'=>'Documents to Bring Before Visiting the Institution',
 		'documents'=>[
 			['file'=>'permit-amendment-owner-deceased.pdf','label'=>'Permit amendment after the owner’s death'],
 			['file'=>'bus-conductor-license-amendment.pdf','label'=>'Bus conductor licence amendment'],
@@ -21,7 +19,7 @@ return [
 		]
 	],
 	'ta'=>[
-		'title'=>'அனுமதிப்பத்திர விண்ணப்பங்களும் திருத்தங்களும்',
+		'title'=>'அலுவலகத்திற்கு வருவதற்கு முன் கொண்டுவர வேண்டிய ஆவணங்கள்',
 		'documents'=>[
 			['file'=>'permit-amendment-owner-deceased.pdf','label'=>'உரிமையாளர் இறந்த பின் அனுமதிப்பத்திர திருத்தம்'],
 			['file'=>'bus-conductor-license-amendment.pdf','label'=>'பஸ் நடத்துநர் உரிமப் பத்திர திருத்தம்'],
