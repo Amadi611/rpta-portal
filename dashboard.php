@@ -250,7 +250,7 @@ if(completionPopup?.showModal)completionPopup.showModal();
 	<div class="complaint-response-popup-list">
 		<?php foreach($newComplaintResponses as $newComplaintResponse):?>
 			<article class="complaint-response-popup-item">
-				<p class="muted"><?=h($complaintResponseCategoryLabels[$newComplaintResponse['category']]??'Complaint')?> · <?=h($newComplaintResponse['responded_at'])?></p>
+				<p class="muted"><?=h($complaintResponseCategoryLabels[$newComplaintResponse['category']]??'Complaint')?> · Responded: <?=h($newComplaintResponse['responded_at']?date('Y-m-d H:i',strtotime($newComplaintResponse['responded_at'])):'—')?></p>
 				<p><?=nl2br(h($newComplaintResponse['response']))?></p>
 			</article>
 		<?php endforeach;?>
@@ -337,7 +337,7 @@ complaintResponsePopup?.addEventListener('close',()=>{
 	<?php if($complaintResponseError):?><div class="notice danger" role="alert">Complaint responses could not be loaded. Please try again later.</div><?php endif;?>
 	<?php foreach($complaintResponses as $complaintResponse):?>
 		<article class="client-complaint-response">
-			<p class="muted"><?=h($complaintResponseCategoryLabels[$complaintResponse['category']]??'Complaint')?> · <?=h($complaintResponse['responded_at'])?></p>
+			<p class="muted"><?=h($complaintResponseCategoryLabels[$complaintResponse['category']]??'Complaint')?> · Responded: <?=h($complaintResponse['responded_at']?date('Y-m-d H:i',strtotime($complaintResponse['responded_at'])):'—')?></p>
 			<p><?=nl2br(h($complaintResponse['response']))?></p>
 		</article>
 	<?php endforeach;?>
