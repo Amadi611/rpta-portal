@@ -24,7 +24,7 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
           <a class="home-button home-button-primary" href="<?=role()==='passenger'?'token.php':'dashboard.php'?>"><?=role()==='passenger'?'Request a service token':'Open dashboard'?></a>
         <?php else:?>
           <a class="home-button home-button-primary" href="register.php">Register as a Client</a>
-          <a class="home-button home-button-secondary" href="feedback.php">Feedback</a>
+          <a class="home-button home-button-secondary" href="<?=h(BASE_URL.'/feedback.php')?>">Feedback</a>
         <?php endif;?>
       </div>
       <div class="home-contact"><span>General Contact</span><a href="tel:<?=h(CONTACT_PHONE)?>"><?=h(CONTACT_PHONE)?></a></div>
@@ -146,7 +146,7 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
               <path d="M15.8 14.5 18.5 17.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
             </svg>
           </span>
-          <h3>Your online account</h3>
+          <h3>Your account</h3>
           <p>Already registered? Sign in to continue to your account.</p>
           <span class="home-service-action"><?=logged_in() ? 'Open dashboard' : 'Login to your account'?> <span aria-hidden="true">→</span></span>
         </a>
@@ -168,7 +168,6 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
   <section class="home-next-step home-purpose" aria-labelledby="home-purpose-title">
     <div class="home-next-step-inner">
       <div class="home-purpose-heading">
-        <p class="home-eyebrow home-eyebrow-alt">OUR PURPOSE</p>
         <h2 id="home-purpose-title">Vision &amp; Mission</h2>
         <p>Our commitment to passenger transport across the Southern Province.</p>
       </div>
