@@ -140,7 +140,7 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
   <section class="home-services" id="services" aria-labelledby="home-services-title">
     <div class="home-services-inner">
       <div class="home-services-header">
-        <h2 id="home-services-title">How can we help you today?</h2>
+        <h2 id="home-services-title">How can we help you?</h2>
         <span>Choose a service to get started</span>
       </div>
       <div class="home-service-grid home-service-grid-portal">
