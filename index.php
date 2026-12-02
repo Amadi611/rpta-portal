@@ -197,7 +197,7 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
           <p>Use the portal to register, access documents, request a service token, and track your applications. Our team is ready to help if you need more support.</p>
         </div>
         <nav class="home-help-links" aria-label="Help topics">
-          <a class="home-help-link" href="<?=logged_in() ? BASE_URL.'/dashboard.php' : BASE_URL.'/login.php'?>">
+          <a class="home-help-link" href="<?=BASE_URL?>/index.php#services">
             <span class="home-help-link-icon" aria-hidden="true">01</span>
             <span class="home-help-link-copy"><strong>Register or sign in</strong><small>Choose registration or sign in to your account.</small></span>
             <span class="home-help-link-arrow" aria-hidden="true">→</span>
