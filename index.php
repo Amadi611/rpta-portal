@@ -118,25 +118,6 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
       </div>
     </div>
   </section>
-  <section class="home-about" id="about" aria-labelledby="home-about-title">
-    <div class="home-services-inner">
-      <div class="home-section-heading">
-        <h2 id="home-about-title">About the Authority</h2>
-      </div>
-      <div class="home-info-grid">
-        <div class="home-info-panel">
-          <p>The Southern Provincial Road Passenger Transport Authority is dedicated to delivering safe, reliable, and efficient public transport services across the province. We work closely with operators, commuters, and service providers to maintain standards, improve access, and support a modern transportation network.</p>
-        </div>
-        <div class="home-info-panel home-info-points">
-          <ul>
-            <li>Passenger transport regulation and monitoring</li>
-            <li>Service token management and public access</li>
-            <li>Documentation, forms, and guidance for commuters</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
   <section class="home-services" id="services" aria-labelledby="home-services-title">
     <div class="home-services-inner">
       <div class="home-services-header">

@@ -106,7 +106,6 @@ $useSoftTheme=!in_array($currentPage,['index.php','login.php'],true);
 		<nav class="nav">
 			<a href="<?=BASE_URL?>/index.php"><?=h($copy['home'])?></a>
 			<a href="<?=BASE_URL?>/index.php#services"><?=h($copy['services'])?></a>
-			<a href="<?=BASE_URL?>/index.php#about"><?=h($copy['about'])?></a>
 			<a href="<?=BASE_URL?>/index.php#help"><?=h($copy['help'])?></a>
 			<a href="<?=BASE_URL?>/contact.php"><?=h($copy['contact'])?></a>
 			<?php if(logged_in()):?>
