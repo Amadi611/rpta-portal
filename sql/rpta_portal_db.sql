@@ -1856,6 +1856,8 @@ CREATE TABLE `complaints` (
   `contact_phone` varchar(30) NOT NULL,
   `contact_email` varchar(120) DEFAULT NULL,
   `description` text NOT NULL,
+  `response` text DEFAULT NULL,
+  `responded_at` datetime DEFAULT NULL,
   `status` enum('received','reviewing','resolved') NOT NULL DEFAULT 'received',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -2648,7 +2650,8 @@ ALTER TABLE `client_notifications`
 -- Indexes for table `complaints`
 --
 ALTER TABLE `complaints`
-  ADD PRIMARY KEY (`id`);
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_complaints_user_responded` (`user_id`,`responded_at`);
 
 --
 -- Indexes for table `documents`

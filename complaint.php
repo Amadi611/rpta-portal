@@ -5,14 +5,16 @@ if(role()!=='passenger') redirect('dashboard.php');
 
 $title='Make a Complaint / පැමිණිල්ලක්';
 $categories=[
-    'bus_service'=>'Bus service / බස් සේවාව',
-    'driver_conductor'=>'Driver or conductor / රියදුරු හෝ කොන්දොස්තර',
-    'overcharging'=>'Fare or overcharging / ගාස්තු හෝ වැඩිපුර අය කිරීම',
-    'delay'=>'Delay or missed service / ප්‍රමාදය හෝ සේවාව නොපැමිණීම',
-    'route'=>'Route or bus stop / මාර්ගය හෝ බස් නැවතුම',
-    'safety'=>'Safety / ආරක්ෂාව',
-    'other'=>'Other / වෙනත්'
+    'passenger_complaint'=>'Passenger Complaints',
+    'driver_complaint'=>'Driver Complaints',
+    'staff_complaint'=>'Staff Complaints',
+    'other'=>'Others'
 ];
+$complaintCsrfToken=$_SESSION['complaint_csrf']??'';
+if($complaintCsrfToken===''){
+    $complaintCsrfToken=bin2hex(random_bytes(32));
+    $_SESSION['complaint_csrf']=$complaintCsrfToken;
+}
 $userId=(int)$_SESSION['user']['id'];
 $profileStmt=$conn->prepare('SELECT phone,email FROM passenger_profiles WHERE user_id=? LIMIT 1');
 $profileStmt->bind_param('i',$userId);
@@ -33,7 +35,9 @@ $description=$posted('description');
 $error='';
 
 if($_SERVER['REQUEST_METHOD']==='POST'){
-    if(!isset($categories[$category])) $error='Please select a complaint category.';
+    $submittedCsrf=$_POST['csrf_token']??'';
+    if(!is_string($submittedCsrf)||!hash_equals($complaintCsrfToken,$submittedCsrf)) $error='Your session expired. Refresh the page and try again.';
+    elseif(!isset($categories[$category])) $error='Please select a complaint category.';
     elseif($serviceDate==='' || !DateTime::createFromFormat('!Y-m-d',$serviceDate) || DateTime::createFromFormat('!Y-m-d',$serviceDate)->format('Y-m-d')!==$serviceDate) $error='Please enter the date of the incident.';
     elseif($phone==='') $error='Please provide a contact phone number.';
     elseif($email!=='' && !filter_var($email,FILTER_VALIDATE_EMAIL)) $error='Please enter a valid email address.';
@@ -46,11 +50,16 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
         $locationValue=$location!==''?$location:null;
         $emailValue=$email!==''?$email:null;
         $stmt=$conn->prepare('INSERT INTO complaints(user_id,category,bus_number,route,service_date,service_time,location,contact_phone,contact_email,description) VALUES(?,?,?,?,?,?,?,?,?,?)');
-        if($stmt){
-            $stmt->bind_param('isssssssss',$userId,$category,$busNumberValue,$routeValue,$serviceDate,$timeValue,$locationValue,$phone,$emailValue,$description);
-            if($stmt->execute()) redirect('complaint.php?submitted=1');
-        }
-        $error='Your complaint could not be saved. Please try again.';
+        if(!$stmt){
+            error_log('Could not prepare complaint submission: '.$conn->error);
+            $error='Your complaint could not be saved. Please try again.';
+        }elseif(!$stmt->bind_param('isssssssss',$userId,$category,$busNumberValue,$routeValue,$serviceDate,$timeValue,$locationValue,$phone,$emailValue,$description)){
+            error_log('Could not bind complaint submission: '.$stmt->error);
+            $error='Your complaint could not be saved. Please try again.';
+        }elseif(!$stmt->execute()){
+            error_log('Could not save complaint submission: '.$stmt->error);
+            $error='Your complaint could not be saved. Please try again.';
+        }else redirect('complaint.php?submitted=1');
     }
 }
 
@@ -65,6 +74,7 @@ include 'includes/header.php';
     <?php if($error!==''):?><div class="feedback-error" role="alert"><?=h($error)?></div><?php endif;?>
     <form class="form-card complaint-form" method="post">
         <h3>Complaint details / පැමිණිල්ලේ විස්තර</h3>
+        <input type="hidden" name="csrf_token" value="<?=h($complaintCsrfToken)?>">
         <label for="category">Complaint type / පැමිණිලි වර්ගය</label>
         <select id="category" name="category" required>
             <option value="">Select a category / වර්ගයක් තෝරන්න</option>

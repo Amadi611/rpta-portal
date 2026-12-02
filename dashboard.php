@@ -112,7 +112,21 @@ if($canViewDashboardCharts){
 	}
 }
 $completionNotifications=[];
+$complaintResponses=[];
+$complaintResponseCategoryLabels=[
+	'passenger_complaint'=>'Passenger Complaints / මගී පැමිණිලි',
+	'driver_complaint'=>'Driver Complaints / රියදුරු පැමිණිලි',
+	'staff_complaint'=>'Staff Complaints / කාර්ය මණ්ඩල පැමිණිලි',
+	'other'=>'Others / වෙනත්',
+	'bus_service'=>'Passenger Complaints / මගී පැමිණිලි',
+	'driver_conductor'=>'Driver Complaints / රියදුරු පැමිණිලි',
+	'overcharging'=>'Passenger Complaints / මගී පැමිණිලි',
+	'delay'=>'Passenger Complaints / මගී පැමිණිලි',
+	'route'=>'Passenger Complaints / මගී පැමිණිලි',
+	'safety'=>'Passenger Complaints / මගී පැමිණිලි'
+];
 $notificationError='';
+$complaintResponseError=false;
 $clientTasks=[];
 $clientPendingCount=0;
 $clientCompletedCount=0;
@@ -125,6 +139,18 @@ if($r==='passenger'){
 		$notificationStmt->bind_param('i',$uid);
 		$notificationStmt->execute();
 		$completionNotifications=$notificationStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+	}
+	$complaintResponseStmt=$conn->prepare("SELECT id,category,response,responded_at FROM complaints WHERE user_id=? AND response IS NOT NULL AND response<>'' ORDER BY responded_at DESC,id DESC LIMIT 10");
+	if(!$complaintResponseStmt){
+		error_log('Could not prepare client complaint response notifications: '.$conn->error);
+		$complaintResponseError=true;
+	}else{
+		if(!$complaintResponseStmt->bind_param('i',$uid)||!$complaintResponseStmt->execute()){
+			error_log('Could not load client complaint response notifications: '.$complaintResponseStmt->error);
+			$complaintResponseError=true;
+		}else{
+			$complaintResponses=$complaintResponseStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+		}
 	}
 	$clientTasksStmt=$conn->prepare('SELECT t.id,t.token_no,t.service_type,t.department,t.preferred_date,t.preferred_time,t.status,EXISTS(SELECT 1 FROM feedback f WHERE f.token_id=t.id AND f.user_id=t.user_id) AS feedback_submitted FROM tokens t WHERE t.user_id=? ORDER BY t.id DESC');
 	$clientTasksStmt->bind_param('i',$uid);
@@ -209,6 +235,18 @@ if(completionPopup?.showModal)completionPopup.showModal();
 			</div>
 		</div>
 	</div>
+</section>
+<?php endif;?>
+<?php if($r==='passenger'&&($complaintResponses||$complaintResponseError)):?>
+<section class="card client-complaint-responses" aria-labelledby="client-complaint-responses-title">
+	<h3 id="client-complaint-responses-title">Complaint responses / පැමිණිලි සඳහා පිළිතුරු</h3>
+	<?php if($complaintResponseError):?><div class="notice danger" role="alert">Complaint responses could not be loaded. Please try again later.</div><?php endif;?>
+	<?php foreach($complaintResponses as $complaintResponse):?>
+		<article class="client-complaint-response">
+			<p class="muted"><?=h($complaintResponseCategoryLabels[$complaintResponse['category']]??'Complaint')?> · <?=h($complaintResponse['responded_at'])?></p>
+			<p><?=nl2br(h($complaintResponse['response']))?></p>
+		</article>
+	<?php endforeach;?>
 </section>
 <?php endif;?>
 <?php if($r==='passenger'):?>
