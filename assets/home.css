@@ -1,22 +1,22 @@
 .nav a.nav-register{background:#8f123b;color:#fff}
 .nav a.nav-register:hover{background:#6f0e2b;color:#fff}
 .home-shell{background:var(--bg)}
-.home-hero{max-width:1180px;margin:0 auto;padding:48px 20px 56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,.93fr);gap:44px;align-items:center}
+.home-hero{max-width:1180px;margin:0 auto;padding:48px 20px 56px;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-items:center}
 .home-hero{position:relative;isolation:isolate;overflow:hidden}
 .home-copy,.home-photo{position:relative;z-index:1}
-.home-copy{padding:8px 0}
+.home-copy{width:100%;max-width:760px;padding:8px 0;text-align:center}
 .home-eyebrow{margin:0 0 13px;color:#17665b;font-size:12px;font-weight:800;letter-spacing:0;text-transform:uppercase}
-.home-copy h1{max-width:620px;margin:0;color:#6f0e2b;font-family:Arial,sans-serif;font-size:40px;line-height:1.12;font-weight:700}
-.home-service-title{margin:17px 0 0;color:#17665b;font-size:22px;font-weight:700;line-height:1.3}
+.home-copy h1{max-width:620px;margin:0 auto;color:#6f0e2b;font-family:Arial,sans-serif;font-size:40px;line-height:1.12;font-weight:700;text-align:center}
+.home-service-title{margin:17px 0 0;color:#17665b;font-size:22px;font-weight:700;line-height:1.3;text-align:center}
 .home-sinhala{max-width:560px;margin:5px 0 0;color:#75666b;font-size:15px;line-height:1.6}
-.home-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:25px}
+.home-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:25px}
 .home-button{min-height:46px;display:inline-flex;align-items:center;justify-content:center;padding:11px 17px;border-radius:6px;font-size:14px;font-weight:800}
-.home-actions .home-button{min-height:52px;padding:13px 21px;font-size:15px}
+.home-actions .home-button{min-height:60px;padding:15px 25px;font-size:17px}
 .home-button-primary{background:#8f123b;color:#fff}
 .home-button-primary:hover{background:#6f0e2b}
 .home-button-secondary{border:1px solid #b9d2cb;background:#fff;color:#17665b}
 .home-button-secondary:hover{background:#edf4f1}
-.home-contact{display:flex;gap:12px;align-items:center;margin-top:28px;padding-top:15px;border-top:1px solid #ead7de;color:#75666b;font-size:13px}
+.home-contact{display:flex;justify-content:center;gap:12px;align-items:center;margin-top:28px;padding-top:15px;border-top:1px solid #ead7de;color:#75666b;font-size:13px}
 .home-contact a{color:#6f0e2b;font-weight:800}
 .home-photo{margin:0;position:relative;min-width:0}
 .home-photo-frame{position:relative;overflow:hidden;border-radius:7px;background:#ead7de;box-shadow:0 12px 30px rgba(55,20,32,.16)}
@@ -137,4 +137,5 @@ a.home-service:hover,.home-service-button:hover{border-color:#17665b}
 body:has(.chatbox.open) .whatsapp-fab{visibility:hidden;pointer-events:none}
 @media(max-width:900px){.home-hero{grid-template-columns:1fr 1fr;gap:26px;padding-top:36px}.home-photo-button{aspect-ratio:1.25}.home-services-header{flex-direction:column;align-items:flex-start}.home-service-grid-portal{grid-template-columns:repeat(2,minmax(0,1fr))}.home-next-step-inner{grid-template-columns:1fr}.home-next-step-copy h2{font-size:42px}.home-next-step-steps h3{font-size:30px}.home-help-grid{grid-template-columns:1fr}.home-help-summary{padding:24px}.home-purpose-grid{grid-template-columns:1fr}}
 @media(max-width:900px){.home-event-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.home-hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:650px){.home-hero{grid-template-columns:1fr;gap:24px;padding:30px 18px 32px}.home-copy h1{font-size:34px}.home-photo-button{aspect-ratio:1.42;max-height:320px}.home-slide-footer{align-items:flex-start;flex-direction:column;gap:10px}.home-events{padding:24px 18px 28px}.home-event-grid{grid-template-columns:1fr}.home-services{scroll-margin-top:145px;padding:26px 18px 36px}.home-section-heading{display:block}.home-section-heading h2{margin-top:5px;font-size:27px}.home-service-grid{grid-template-columns:1fr}.home-service-grid-portal{grid-template-columns:1fr}.home-service{min-height:128px}.home-service-card h3{font-size:28px}.home-services-header h2{font-size:40px}.home-next-step-copy h2{font-size:34px}.home-next-step-inner{padding:20px 18px}.home-purpose .home-next-step-inner{padding:22px 18px}.home-purpose-heading h2{font-size:31px}.home-purpose-card{padding:20px}.home-purpose-card h3{margin-top:16px;font-size:24px}.home-purpose-card>p{font-size:16px;line-height:1.65}.home-next-step-button{width:100%}.home-next-step-actions{flex-direction:column}.home-help{scroll-margin-top:145px;padding:28px 18px 36px}.home-help .home-section-heading h2{font-size:27px}.home-help-link{gap:12px;padding:14px}.home-help-link-icon{width:40px;height:40px;flex-basis:40px}.home-help-link-copy strong{font-size:16px}.home-help-link-copy small{font-size:13px}}

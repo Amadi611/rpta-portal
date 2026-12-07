@@ -14,10 +14,10 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 		$pdo=null;
 		try{
 			$pdo=admin_auth_pdo();
-			$userQuery=$pdo->prepare('SELECT id,full_name,username,password_hash,role,created_at FROM users WHERE username=? LIMIT 1');
+			$userQuery=$pdo->prepare('SELECT id,full_name,username,password_hash,role,is_active,created_at FROM users WHERE username=? LIMIT 1');
 			$userQuery->execute([$username]);
 			$user=$userQuery->fetch();
-			if($user&&admin_auth_is_target_role($user['role'])){
+			if($user&&(int)$user['is_active']===1&&admin_auth_is_target_role($user['role'])){
 				$pdo->beginTransaction();
 				$ensureSecurity=$pdo->prepare('INSERT IGNORE INTO admin_account_recovery(user_id) VALUES(?)');
 				$ensureSecurity->execute([(int)$user['id']]);
@@ -67,7 +67,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 					session_regenerate_id(true);
 					redirect('admin_account_recovery.php');
 				}
-			}elseif($user&&password_verify($password,$user['password_hash'])){
+			}elseif($user&&(int)$user['is_active']===1&&password_verify($password,$user['password_hash'])){
 				session_regenerate_id(true);
 				$_SESSION['user']=[
 					'id'=>(int)$user['id'],

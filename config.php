@@ -43,8 +43,35 @@ if (!$conn || $conn->connect_errno) {
 $conn->set_charset('utf8mb4');
 function h($v){ return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
 function redirect($p){ header('Location: '.BASE_URL.'/'.ltrim($p,'/')); exit; }
-function logged_in(){ return !empty($_SESSION['user']); }
-function role(){ return $_SESSION['user']['role'] ?? null; }
+function logged_in(){
+    if(empty($_SESSION['user'])||!is_array($_SESSION['user'])) return false;
+    static $checkedUserId=null;
+    static $accountActive=false;
+    $userId=(int)($_SESSION['user']['id']??0);
+    if($userId<1){
+        unset($_SESSION['user']);
+        return false;
+    }
+    if($checkedUserId===$userId) return $accountActive;
+    $checkedUserId=$userId;
+    global $conn;
+    $statement=$conn->prepare('SELECT is_active FROM users WHERE id=? LIMIT 1');
+    if(!$statement){
+        error_log('Could not prepare account status check: '.$conn->error);
+        unset($_SESSION['user']);
+        return false;
+    }
+    if(!$statement->bind_param('i',$userId)||!$statement->execute()){
+        error_log('Could not check account status: '.$statement->error);
+        unset($_SESSION['user']);
+        return false;
+    }
+    $user=$statement->get_result()->fetch_assoc();
+    $accountActive=is_array($user)&&(int)$user['is_active']===1;
+    if(!$accountActive) unset($_SESSION['user']);
+    return $accountActive;
+}
+function role(){ return logged_in()?($_SESSION['user']['role']??null):null; }
 function require_login(){ if(!logged_in()) redirect('login.php'); }
 function is_staff(){ return in_array(role(), ['admin','control_admin','driving_admin','accounts_admin','super_admin','data_entry'], true); }
 function can_manage_accounts(){ return in_array(role(), ['admin','super_admin','data_entry'], true); }
@@ -105,7 +132,7 @@ function lang_url($language){
 }
 
 $tables = [
-"CREATE TABLE IF NOT EXISTS users(id INT AUTO_INCREMENT PRIMARY KEY,full_name VARCHAR(120) NOT NULL,username VARCHAR(80) UNIQUE NOT NULL,password_hash VARCHAR(255) NOT NULL,role ENUM('passenger','data_entry','admin','control_admin','driving_admin','accounts_admin','super_admin') NOT NULL DEFAULT 'passenger',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
+"CREATE TABLE IF NOT EXISTS users(id INT AUTO_INCREMENT PRIMARY KEY,full_name VARCHAR(120) NOT NULL,username VARCHAR(80) UNIQUE NOT NULL,password_hash VARCHAR(255) NOT NULL,role ENUM('passenger','data_entry','admin','control_admin','driving_admin','accounts_admin','super_admin') NOT NULL DEFAULT 'passenger',is_active TINYINT(1) NOT NULL DEFAULT 1,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS passenger_profiles(id INT AUTO_INCREMENT PRIMARY KEY,user_id INT UNIQUE NOT NULL,nic VARCHAR(30) NOT NULL,phone VARCHAR(30) NOT NULL,email VARCHAR(120) NULL,address VARCHAR(255) NULL,district VARCHAR(80) NULL,customer_type VARCHAR(80) NULL,department VARCHAR(40) NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS active_permits(id INT AUTO_INCREMENT PRIMARY KEY,permit_number VARCHAR(40) NULL,registration_number VARCHAR(40) NULL,permit_status VARCHAR(40) NULL,owner_name VARCHAR(150) NULL,owner_nic VARCHAR(30) NULL,owner_phone VARCHAR(30) NULL,driver_name VARCHAR(150) NULL,driver_phone VARCHAR(30) NULL,conductor_name VARCHAR(150) NULL,conductor_phone VARCHAR(30) NULL,KEY idx_active_permits_permit(permit_number),KEY idx_active_permits_registration(registration_number)) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS officer_profiles(id INT AUTO_INCREMENT PRIMARY KEY,user_id INT UNIQUE NOT NULL,nic VARCHAR(30) NOT NULL,phone VARCHAR(30) NOT NULL,email VARCHAR(120) NULL,position VARCHAR(120) NOT NULL,department ENUM('control','accounts','driving') NOT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
@@ -124,6 +151,17 @@ $tables = [
 "CREATE TABLE IF NOT EXISTS faqs(id INT AUTO_INCREMENT PRIMARY KEY,intent VARCHAR(100) NOT NULL,question TEXT NOT NULL,answer TEXT NOT NULL,language ENUM('en','si') NOT NULL,active TINYINT(1) DEFAULT 1,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB"
 ];
 foreach($tables as $sql) $conn->query($sql);
+
+$userIsActiveColumn=$conn->query("SHOW COLUMNS FROM users LIKE 'is_active'");
+if(!$userIsActiveColumn){
+    error_log('Could not inspect users account status schema: '.$conn->error);
+    http_response_code(503);
+    die('Account status is temporarily unavailable.');
+} elseif($userIsActiveColumn->num_rows===0 && !$conn->query('ALTER TABLE users ADD COLUMN is_active TINYINT(1) NOT NULL DEFAULT 1')){
+    error_log('Could not add users.is_active: '.$conn->error);
+    http_response_code(503);
+    die('Account status is temporarily unavailable.');
+}
 
 $complaintResponseColumns=[
     'response'=>'TEXT NULL',

@@ -1,10 +1,10 @@
 <?php
 require_once __DIR__.'/../config.php';
-require_once __DIR__.'/../includes/date_filter.php';
 require_login();
 if(!in_array(role(),['admin','super_admin'],true)) redirect('dashboard.php');
 
 $title='Complaints';
+$pageStyles=['assets/complaints.css'];
 $categoryLabels=[
 	'passenger_complaint'=>'Passenger Complaints',
 	'driver_complaint'=>'Driver Complaints',
@@ -18,10 +18,6 @@ $categoryLabels=[
 	'safety'=>'Passenger Complaints'
 ];
 $error='';
-$dateFilter=date_filter_values($_SERVER['REQUEST_METHOD']==='POST'?$_POST:$_GET);
-$fromDate=$dateFilter['from_date'];
-$toDate=$dateFilter['to_date'];
-$dateFilterError=$dateFilter['error'];
 
 if(empty($_SESSION['complaint_response_csrf'])){
 	$_SESSION['complaint_response_csrf']=bin2hex(random_bytes(32));
@@ -61,10 +57,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 			if(!$updateStmt->execute()) throw new RuntimeException('Could not save complaint response: '.$updateStmt->error);
 			if(!$conn->commit()) throw new RuntimeException('Could not commit complaint response: '.$conn->error);
 			$transactionStarted=false;
-			$redirectParams=['responded'=>'1'];
-			if($fromDate!=='') $redirectParams['from_date']=$fromDate;
-			if($toDate!=='') $redirectParams['to_date']=$toDate;
-			header('Location: '.BASE_URL.'/admin/complaints.php?'.http_build_query($redirectParams));
+			header('Location: '.BASE_URL.'/admin/complaints.php?responded=1');
 			exit;
 		}catch(Throwable $exception){
 			if($transactionStarted&&!$conn->rollback()) error_log('Could not roll back complaint response transaction: '.$conn->error);
@@ -78,20 +71,6 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 }
 
 $sql='SELECT c.*,u.full_name,u.username FROM complaints c LEFT JOIN users u ON u.id=c.user_id';
-$conditions=[];
-$queryTypes='';
-$queryValues=[];
-if($fromDate!==''){
-	$conditions[]='c.created_at>=?';
-	$queryTypes.='s';
-	$queryValues[]=$fromDate.' 00:00:00';
-}
-if($toDate!==''){
-	$conditions[]='c.created_at<?';
-	$queryTypes.='s';
-	$queryValues[]=$dateFilter['to_date_exclusive'].' 00:00:00';
-}
-if($conditions) $sql.=' WHERE '.implode(' AND ',$conditions);
 $sql.=' ORDER BY c.created_at DESC,c.id DESC';
 $rows=[];
 $queryError='';
@@ -99,11 +78,8 @@ $stmt=$conn->prepare($sql);
 if(!$stmt){
 	error_log('Could not prepare complaints query: '.$conn->error);
 	$queryError='Complaints could not be loaded. Please try again later.';
-}elseif(!bind_query_parameters($stmt,$queryTypes,$queryValues)){
-	error_log('Could not bind complaints date filter: '.$stmt->error);
-	$queryError='Complaints could not be loaded. Please try again later.';
 }elseif(!$stmt->execute()){
-	error_log('Could not execute filtered complaints query: '.$stmt->error);
+	error_log('Could not execute complaints query: '.$stmt->error);
 	$queryError='Complaints could not be loaded. Please try again later.';
 }else{
 	$rows=$stmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -120,19 +96,16 @@ include '../includes/header.php';
 	<?php if($error!==''):?><div class="notice danger" role="alert"><?=h($error)?></div><?php endif;?>
 	<?php if($success):?><div class="notice success" role="status">Your response was saved. The client will see it on their dashboard.</div><?php endif;?>
 	<?php if($queryError!==''):?><div class="notice danger" role="alert"><?=h($queryError)?></div><?php endif;?>
-	<?php if($dateFilterError!==''):?><div class="notice danger" role="alert"><?=h($dateFilterError)?></div><?php endif;?>
-	<form class="date-range-filter" method="get" aria-label="Filter complaints by date">
-		<strong class="date-range-filter-title">Filter by date</strong>
-		<label>From date<input type="date" name="from_date" value="<?=h($fromDate)?>"></label>
-		<label>To date<input type="date" name="to_date" value="<?=h($toDate)?>"></label>
-		<div class="date-range-filter-actions"><button class="primary-btn" type="submit">Apply</button><a class="date-range-filter-clear" href="complaints.php">Clear date filter</a></div>
-	</form>
+	<label class="complaints-search" for="complaints-search">
+		<span>Search complaints</span>
+		<input id="complaints-search" type="search" placeholder="Search category, details, client, contact, status or date..." aria-label="Search complaints">
+	</label>
 	<div class="table-wrap">
 		<table class="table">
 			<thead><tr><th>Category</th><th>Incident</th><th>Details</th><th>Contact</th><th>Client</th><th>Status</th><th>Submitted</th></tr></thead>
-			<tbody>
+			<tbody id="complaints-table-body">
 			<?php foreach($rows as $item):$complaintId=(int)$item['id'];$existingResponse=(string)($item['response']??'');?>
-				<tr>
+				<tr class="complaint-data-row" data-search-date="<?=h(substr((string)($item['created_at']??''),0,10))?>">
 					<td data-i18n-static><?=h($categoryLabels[$item['category']]??$item['category'])?></td>
 					<td><?=h($item['service_date']??'-')?><?=!empty($item['service_time'])?' '.h(substr($item['service_time'],0,5)):''?><br><?=h($item['location']??'')?></td>
 					<td class="complaint-description"><?=nl2br(h($item['description']))?></td>
@@ -146,8 +119,6 @@ include '../includes/header.php';
 					<form class="complaint-response-form" method="post">
 						<input type="hidden" name="csrf_token" value="<?=h($csrfToken)?>">
 						<input type="hidden" name="complaint_id" value="<?=$complaintId?>">
-						<input type="hidden" name="from_date" value="<?=h($fromDate)?>">
-						<input type="hidden" name="to_date" value="<?=h($toDate)?>">
 						<label for="complaint-response-<?=$complaintId?>">Reply to client</label>
 						<textarea id="complaint-response-<?=$complaintId?>" name="response" maxlength="4000" rows="2" required placeholder="Write a response for this client / සේවාලාභියාට පිළිතුරක් ලියන්න"><?=h($existingResponse)?></textarea>
 						<button class="primary-btn" type="submit">Save Reply</button>
@@ -155,8 +126,30 @@ include '../includes/header.php';
 				</td></tr>
 			<?php endforeach;?>
 			<?php if(!$rows&&$queryError===''):?><tr><td colspan="7">No complaints have been submitted yet.</td></tr><?php endif;?>
+			<tr id="complaints-search-empty" hidden><td colspan="7">No matching complaints found.</td></tr>
 			</tbody>
 		</table>
 	</div>
 </div>
+<script>
+const complaintSearch=document.getElementById('complaints-search');
+const complaintRows=Array.from(document.querySelectorAll('#complaints-table-body .complaint-data-row'));
+const complaintSearchEmpty=document.getElementById('complaints-search-empty');
+
+function filterComplaints(){
+	const query=complaintSearch.value.trim().toLocaleLowerCase();
+	let visibleCount=0;
+	complaintRows.forEach(function(row){
+		const searchableText=(row.textContent+' '+row.dataset.searchDate).toLocaleLowerCase();
+		const matches=searchableText.includes(query);
+		row.hidden=!matches;
+		const responseRow=row.nextElementSibling;
+		if(responseRow&&responseRow.classList.contains('complaint-response-row')) responseRow.hidden=!matches;
+		if(matches) visibleCount++;
+	});
+	complaintSearchEmpty.hidden=visibleCount>0||complaintRows.length===0;
+}
+
+complaintSearch.addEventListener('input',filterComplaints);
+</script>
 <?php include '../includes/footer.php'; ?>

@@ -10,5 +10,9 @@
 .client-records-panel h3{display:flex;align-items:center;gap:10px;margin:0 0 12px;color:var(--maroon2)}
 .client-records-panel h3 span{display:inline-grid;min-width:27px;height:27px;place-items:center;padding:0 7px;border-radius:14px;background:#f6e8ed;font-size:12px}
 .add-client-form{margin-top:30px}
+.registered-client-edit-card{margin:20px 0}
+.registered-client-edit-card h3{margin-top:0;color:var(--maroon2)}
+.registered-client-actions{display:flex;align-items:center;gap:12px;white-space:nowrap}
+.registered-client-actions form{margin:0}
 @media(max-width:850px){.client-type-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.client-type-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.client-type-card{min-height:76px;padding:11px}.client-type-card span{font-size:13px}}

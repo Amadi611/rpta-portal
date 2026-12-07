@@ -66,7 +66,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 		}
 	}
 }
-$sql='SELECT u.id,u.full_name,u.username,p.nic,p.phone,p.customer_type,u.created_at FROM users u JOIN passenger_profiles p ON p.user_id=u.id WHERE u.role="passenger"';
+$sql='SELECT u.id,u.full_name,u.username,p.nic,p.phone,p.customer_type,u.created_at FROM users u JOIN passenger_profiles p ON p.user_id=u.id WHERE u.role="passenger" AND u.is_active=1';
 $queryTypes='';
 $queryValues=[];
 if($department!==null){

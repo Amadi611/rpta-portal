@@ -1,6 +1,5 @@
 <?php
 require_once __DIR__.'/../config.php';
-require_once __DIR__.'/../includes/date_filter.php';
 require_login();
 if(!in_array(role(),['admin','control_admin','driving_admin','accounts_admin','super_admin','data_entry'],true)) redirect('dashboard.php');
 $department=staff_department();
@@ -9,11 +8,6 @@ $statusFilter=in_array($requestedStatus,['pending','completed'],true)?$requested
 $statusLabel=$statusFilter==='completed'?'Completed List':($statusFilter==='pending'?'Pending List':'');
 $canUpdateStatus=in_array(role(),['control_admin','driving_admin','accounts_admin','admin','super_admin'],true);
 $error='';
-$filterInput=$_SERVER['REQUEST_METHOD']==='POST'?$_POST:$_GET;
-$dateFilter=date_filter_values($filterInput);
-$fromDate=$dateFilter['from_date'];
-$toDate=$dateFilter['to_date'];
-$dateFilterError=$dateFilter['error'];
 $queryError='';
 $success=isset($_GET['updated'])&&$_GET['updated']==='1'?'Task status saved.':'';
 if(empty($_SESSION['token_status_csrf'])) $_SESSION['token_status_csrf']=bin2hex(random_bytes(32));
@@ -80,8 +74,6 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 					header('Location: '.BASE_URL.'/dashboard.php?task_updated=1');
 				}else{
 					$redirectParams=['status'=>$status,'updated'=>'1'];
-					if($fromDate!=='') $redirectParams['from_date']=$fromDate;
-					if($toDate!=='') $redirectParams['to_date']=$toDate;
 					header('Location: '.BASE_URL.'/admin/tokens.php?'.http_build_query($redirectParams));
 				}
 				exit;
@@ -95,33 +87,19 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 	}else $error='Choose a valid task status.';
 }
 $conditions=[];
-$queryTypes='';
-$queryValues=[];
 if($department!==null){
 	$conditions[]='department=?';
-	$queryTypes.='s';
-	$queryValues[]=$department;
 }
 if($statusFilter==='completed') $conditions[]="status='completed'";
 elseif($statusFilter==='pending') $conditions[]="status<>'completed'";
-if($fromDate!==''){
-	$conditions[]='created_at>=?';
-	$queryTypes.='s';
-	$queryValues[]=$fromDate.' 00:00:00';
-}
-if($toDate!==''){
-	$conditions[]='created_at<?';
-	$queryTypes.='s';
-	$queryValues[]=$dateFilter['to_date_exclusive'].' 00:00:00';
-}
 $where=$conditions?' WHERE '.implode(' AND ',$conditions):'';
 $stmt=$conn->prepare('SELECT * FROM tokens'.$where.' ORDER BY id DESC');
 $rows=[];
 if(!$stmt){
 	error_log('Could not prepare token listing query: '.$conn->error);
 	$queryError='Token issuance details could not be loaded. Please try again later.';
-}elseif(!bind_query_parameters($stmt,$queryTypes,$queryValues)){
-	error_log('Could not bind token listing date filter: '.$stmt->error);
+}elseif($department!==null&&!$stmt->bind_param('s',$department)){
+	error_log('Could not bind token listing section filter: '.$stmt->error);
 	$queryError='Token issuance details could not be loaded. Please try again later.';
 }elseif(!$stmt->execute()){
 	error_log('Could not execute token listing query: '.$stmt->error);
@@ -146,15 +124,6 @@ include '../includes/header.php';
 	<?php if($error):?><div class="notice danger"><?=h($error)?></div><?php endif;?>
 	<?php if($success):?><div class="notice success" role="status"><?=h($success)?></div><?php endif;?>
 	<?php if($queryError!==''):?><div class="notice danger" role="alert"><?=h($queryError)?></div><?php endif;?>
-	<?php if($dateFilterError!==''):?><div class="notice danger" role="alert"><?=h($dateFilterError)?></div><?php endif;?>
-	<?php $clearDateParams=[];if($statusFilter!=='')$clearDateParams['status']=$statusFilter;?>
-	<form class="date-range-filter" method="get" aria-label="Filter token issuance by date">
-		<strong class="date-range-filter-title">Filter by date</strong>
-		<?php if($statusFilter!==''):?><input type="hidden" name="status" value="<?=h($statusFilter)?>"><?php endif;?>
-		<label>From date<input type="date" name="from_date" value="<?=h($fromDate)?>"></label>
-		<label>To date<input type="date" name="to_date" value="<?=h($toDate)?>"></label>
-		<div class="date-range-filter-actions"><button class="primary-btn" type="submit">Apply</button><a class="date-range-filter-clear" href="tokens.php<?=!$clearDateParams?'':'?'.h(http_build_query($clearDateParams))?>">Clear date filter</a></div>
-	</form>
 	<div class="tasks-kpis">
 		<div class="tasks-kpi"><div><span>Total Assigned</span><strong><?=$totalTasks?></strong></div><span class="tasks-kpi-icon" aria-hidden="true">▦</span></div>
 		<div class="tasks-kpi tasks-kpi-completed"><div><span>Completed</span><strong><?=$completedTasks?></strong></div><span class="tasks-kpi-icon" aria-hidden="true">✓</span></div>
@@ -178,7 +147,7 @@ include '../includes/header.php';
 		<td><div class="task-schedule"><span class="task-schedule-label">Appointment</span><strong>◆ <?=h($x['preferred_date'])?><?=($x['preferred_time']?' • '.h($x['preferred_time']):'')?></strong><span>Obtained: <?=h($submittedAt)?></span></div></td>
 		<td><span class="task-status <?=$isCompleted?'completed':'pending'?>"><i></i><?=h($isCompleted?'Completed':'Pending')?></span></td>
 		<td><?= $comment!==''?'<span class="task-comment">'.nl2br(h($comment)).'</span>':'<span class="task-no-comment">No comment yet</span>' ?></td>
-		<?php if($canUpdateStatus):?><td><form method="post" class="token-status-form"><input type="hidden" name="csrf_token" value="<?=h($csrfToken)?>"><input type="hidden" name="token_id" value="<?=(int)$x['id']?>"><input type="hidden" name="from_date" value="<?=h($fromDate)?>"><input type="hidden" name="to_date" value="<?=h($toDate)?>"><select name="status" aria-label="Task status" data-completion-status><option value="pending" <?=$x['status']!=='completed'?'selected':''?>>Pending</option><option value="completed" <?=$x['status']==='completed'?'selected':''?>>Completed</option></select><div class="completion-comment-field" data-completion-comment-field <?=$isCompleted?'':'hidden'?>><?php if($isCompleted):?><label for="completion-comment-<?=(int)$x['id']?>">Completion comment (optional)</label><?php endif;?><textarea id="completion-comment-<?=(int)$x['id']?>" name="completion_comment" maxlength="2000" rows="2" placeholder="Completion comment (optional)"><?=h($comment)?></textarea></div><button class="tasks-save-btn" type="submit">Save Update</button></form></td><?php endif;?>
+		<?php if($canUpdateStatus):?><td><form method="post" class="token-status-form"><input type="hidden" name="csrf_token" value="<?=h($csrfToken)?>"><input type="hidden" name="token_id" value="<?=(int)$x['id']?>"><select name="status" aria-label="Task status" data-completion-status><option value="pending" <?=$x['status']!=='completed'?'selected':''?>>Pending</option><option value="completed" <?=$x['status']==='completed'?'selected':''?>>Completed</option></select><div class="completion-comment-field" data-completion-comment-field <?=$isCompleted?'':'hidden'?>><?php if($isCompleted):?><label for="completion-comment-<?=(int)$x['id']?>">Completion comment (optional)</label><?php endif;?><textarea id="completion-comment-<?=(int)$x['id']?>" name="completion_comment" maxlength="2000" rows="2" placeholder="Completion comment (optional)"><?=h($comment)?></textarea></div><button class="tasks-save-btn" type="submit">Save Update</button></form></td><?php endif;?>
 		<td><a class="task-pdf" href="../token_pdf.php?token=<?=urlencode($x['token_no'])?>" title="View PDF"><span aria-hidden="true">▧</span><strong>PDF</strong></a></td>
 	</tr><?php endforeach;?>
 	</tbody></table><div id="task-empty-state" class="task-empty-state" hidden>No matching tasks found</div></div>

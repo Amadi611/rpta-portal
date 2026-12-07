@@ -77,7 +77,7 @@ if($department!==null) $feedbackStmt->bind_param('s',$department);
 $feedbackStmt->execute(); $feedbackCount=(int)($feedbackStmt->get_result()->fetch_assoc()['c']??0);
 $complaintCount=(int)($conn->query('SELECT COUNT(*) c FROM complaints')->fetch_assoc()['c']??0);
 $docCount=(int)($conn->query('SELECT COUNT(*) c FROM documents WHERE active=1')->fetch_assoc()['c']??0);
-$passSql=$department!==null?'SELECT COUNT(*) c FROM passenger_profiles WHERE department=?':'SELECT COUNT(*) c FROM passenger_profiles';
+$passSql=$department!==null?"SELECT COUNT(*) c FROM passenger_profiles p JOIN users u ON u.id=p.user_id WHERE u.role='passenger' AND u.is_active=1 AND p.department=?":"SELECT COUNT(*) c FROM passenger_profiles p JOIN users u ON u.id=p.user_id WHERE u.role='passenger' AND u.is_active=1";
 $passStmt=$conn->prepare($passSql);
 if($department!==null) $passStmt->bind_param('s',$department);
 $passStmt->execute(); $passCount=(int)($passStmt->get_result()->fetch_assoc()['c']??0);
@@ -296,6 +296,7 @@ complaintResponsePopup?.addEventListener('close',()=>{
 			<span class="admin-sidebar-menu-label">Menu <span aria-hidden="true">⌄</span></span>
 		</div>
 		<nav>
+			<a href="admin/registered_clients.php"><svg class="admin-sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1zm13-9a3 3 0 1 0 0-6m1 9a5 5 0 0 1 4 5"/></svg><span>Registered Clients</span></a>
 			<a href="admin/tokens.php"><svg class="admin-sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H20v14H6.5A2.5 2.5 0 0 1 4 16.5z"/><path d="M4 8h16M8 5v3m0 11v-3m4-6h4"/></svg><span>Client's Tokens</span></a>
 			<?php if(in_array($r,['admin','super_admin'],true)):?>
 				<a href="admin/feedback.php"><svg class="admin-sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2 1.5-4A7.5 7.5 0 1 1 20 11.5Z"/><path d="m12.5 7 .9 2.1 2.3.2-1.8 1.4.6 2.2-2-1.2-2 1.2.6-2.2-1.8-1.4 2.3-.2z"/></svg><span>Feedback</span></a>
@@ -516,7 +517,6 @@ complaintResponsePopup?.addEventListener('close',()=>{
 <div class="card department-dashboard department-task-card">
 	<h3><?=h($departmentName)?> Section Tasks</h3>
 	<div class="department-dashboard-actions">
-		<a class="table-link" href="admin/passengers.php">Open section customer records</a>
 		<a class="table-link" href="admin/tokens.php">Open section task manager</a>
 	</div>
 </div>
