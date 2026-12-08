@@ -11,14 +11,16 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
 <div class="home-shell">
   <section class="home-hero">
     <div class="home-copy">
+      <span class="home-official-badge">Official Government Portal</span>
       <h1><?=h(APP_NAME_EN)?></h1>
-      <p class="home-service-title">Passenger Transport Services</p>
+      <p class="home-service-title">Passenger Transport Services - Southern Province, Sri Lanka</p>
+      <p class="home-service-description">Online services, license registration, permits, and passenger transport guidance for the Southern Province.</p>
       <div class="home-actions">
         <?php if(logged_in()):?>
           <a class="home-button home-button-primary" href="<?=role()==='passenger'?'token.php':'dashboard.php'?>"><?=role()==='passenger'?'Request a service token':'Open dashboard'?></a>
         <?php else:?>
           <a class="home-button home-button-primary" href="register.php">Register as a Client</a>
-          <a class="home-button home-button-secondary" href="<?=h(BASE_URL.'/feedback.php')?>">Feedback</a>
+          <a class="home-button home-button-secondary" href="<?=h(BASE_URL.'/feedback.php')?>">Feedback &amp; Inquiries</a>
         <?php endif;?>
         <a class="home-button home-button-primary" href="<?=h(BASE_URL.'/documents/Route_permit_Transfer_Request_Application.pdf')?>" target="_blank" rel="noopener noreferrer">Bus transfer</a>
       </div>

@@ -139,13 +139,88 @@
 	grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
 	justify-items: stretch !important;
 	align-items: stretch;
-	gap: 32px;
+	min-height: 520px;
+	max-width: 1180px;
+	gap: 36px;
+	padding-top: 42px;
+	padding-bottom: 42px;
 }
 
 .home-hero .home-copy {
 	align-self: center;
 	justify-self: center;
+	max-width: 520px;
 	padding-top: 0;
+	text-align: left;
+}
+
+.home-shell .home-official-badge {
+	display: inline-flex;
+	align-items: center;
+	min-height: 24px;
+	margin-bottom: 18px;
+	padding: 5px 10px;
+	border: 1px solid rgba(20, 119, 93, .16);
+	border-radius: 999px;
+	background: rgba(230, 248, 242, .92);
+	color: #19705f;
+	font-size: 10px;
+	font-weight: 850;
+	letter-spacing: .04em;
+	text-transform: uppercase;
+}
+
+.home-shell .home-copy h1 {
+	max-width: 520px;
+	margin: 0;
+	font-family: "Segoe UI", Arial, sans-serif;
+	font-size: 37px;
+	line-height: 1.08;
+	text-align: left;
+}
+
+.home-shell .home-copy .home-service-title {
+	max-width: 520px;
+	margin: 16px 0 0;
+	font-size: 15px;
+	line-height: 1.4;
+	text-align: left;
+}
+
+.home-shell .home-service-description {
+	max-width: 510px;
+	margin: 12px 0 0;
+	color: #5f5559;
+	font-size: 13px;
+	line-height: 1.55;
+}
+
+.home-shell .home-actions {
+	justify-content: flex-start;
+	margin-top: 20px;
+}
+
+.home-shell .home-actions .home-button {
+	min-height: 64px;
+	padding: 16px 26px;
+	border-radius: 7px;
+	font-size: 16px;
+}
+
+.home-shell .home-actions .home-button-secondary {
+	border-color: rgba(116, 19, 51, .16);
+	color: #65142f;
+}
+
+.home-shell .home-contact {
+	justify-content: flex-start;
+	width: auto;
+	margin: 22px 0 0;
+	padding: 12px 16px;
+	border: 1px solid rgba(116, 19, 51, .08);
+	border-radius: 8px;
+	background: rgba(255, 255, 255, .82);
+	box-shadow: 0 7px 18px rgba(74, 17, 38, .06);
 }
 
 .home-hero .home-document-guide {
@@ -161,28 +236,28 @@
 .home-document-guide-card {
 	display: grid;
 	grid-template-rows: auto auto;
-	gap: 16px;
-	padding: 22px;
-	border: 1px solid rgba(116, 19, 51, .18);
+	gap: 12px;
+	padding: 18px;
+	border: 1px solid rgba(116, 19, 51, .12);
 	border-radius: 12px;
-	background: rgba(255, 255, 255, .86);
-	box-shadow: 0 10px 24px rgba(74, 17, 38, .06);
+	background: rgba(255, 255, 255, .94);
+	box-shadow: 0 12px 28px rgba(74, 17, 38, .09);
 }
 
 .home-document-guide-heading {
 	display: flex;
 	align-items: flex-start;
 	justify-content: center;
-	padding: 0 8px 14px;
-	border-bottom: 1px solid rgba(116, 19, 51, .14);
+	padding: 0 8px 10px;
+	border-bottom: 1px solid rgba(116, 19, 51, .08);
 	text-align: center;
 }
 
 .home-document-guide-heading h2 {
 	margin: 0;
-	font-family: Georgia, "Times New Roman", serif;
-	font-size: 28px;
-	line-height: 1.25;
+	font-family: "Segoe UI", Arial, sans-serif;
+	font-size: 16px;
+	line-height: 1.35;
 }
 
 .home-document-link-grid {
@@ -190,21 +265,37 @@
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	width: 100%;
 	margin: 0 auto;
-	gap: 12px;
+	gap: 8px;
 }
 
 .home-document-guide-card .home-document-button {
 	display: flex;
 	width: 100%;
-	min-height: 68px;
+	min-height: 58px;
 	align-items: center;
 	justify-content: flex-start;
-	gap: 8px;
-	padding: 10px 12px;
-	font-size: 13px;
-	line-height: 1.25;
+	gap: 7px;
+	padding: 8px 10px;
+	border: 1px solid rgba(116, 19, 51, .08);
+	border-radius: 8px;
+	background: #fff;
+	color: #4a3038;
+	font-size: 11px;
+	line-height: 1.2;
 	text-align: left;
 	white-space: normal;
+}
+
+.home-document-guide-card .home-document-button[aria-disabled="true"] {
+	background: #fafafa;
+	color: #5b454c;
+}
+
+.home-document-guide-card .home-document-button:hover,
+.home-document-guide-card .home-document-button:focus-visible {
+	border-color: rgba(143, 18, 59, .32);
+	background: #fff7f9;
+	color: #65142f;
 }
 
 .home-document-button[aria-disabled="true"] {
@@ -215,14 +306,25 @@
 
 .document-pdf-icon {
 	display: inline-grid;
-	min-width: 34px;
-	min-height: 28px;
+	min-width: 32px;
+	min-height: 26px;
 	place-items: center;
-	border: 1px solid currentColor;
+	border: 0;
 	border-radius: 6px;
-	font-size: 10px;
+	background: #b3183f;
+	color: #fff;
+	font-size: 9px;
 	font-weight: 900;
 	letter-spacing: .04em;
+}
+
+.home-document-button:not([aria-disabled="true"]):nth-child(3n) .document-pdf-icon,
+.home-document-link-grid .home-document-button:nth-child(n+3) .document-pdf-icon {
+	background: #b3183f;
+}
+
+.home-document-button[aria-disabled="true"] .document-pdf-icon {
+	background: #407eb8;
 }
 
 .home-services {
