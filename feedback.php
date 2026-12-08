@@ -92,13 +92,13 @@ include 'includes/header.php';
             <legend>How was the service? / සේවාව පිළිබඳ ඔබගේ අදහස</legend>
             <div class="rating-options">
                 <?php foreach([4=>'Very good / ඉතා හොඳයි',3=>'Good / හොඳයි',2=>'Fair / සාමාන්‍යයි',1=>'Poor / දුර්වලයි'] as $value=>$label):?>
-                    <label class="rating-option"><input type="radio" name="rating" value="<?=$value?>" <?=$rating===(string)$value?'checked':''?> required><span class="rating-face" aria-hidden="true"><?=['','☹','😐','🙂','😊'][$value]?></span><span><?=h($label)?></span></label>
+                    <label class="rating-option"><input type="radio" name="rating" value="<?=$value?>" <?=$rating===(string)$value?'checked':''?> required><span class="rating-face" aria-hidden="true"><?=['','😞','😕','😊','🤩'][$value]?></span><span><?=h($label)?></span></label>
                 <?php endforeach;?>
             </div>
         </fieldset>
 
         <fieldset class="survey-group">
-            <legend>Were you satisfied with this service? / මෙම සේවාව පිළිබඳ ඔබ සෑහීමකට පත්වුණාද?</legend>
+            <legend>Are you satisfied with our service? / අපගේ සේවාව පිළිබඳ ඔබ සෑහීමකට පත්වෙනවාද?</legend>
             <div class="choice-options">
                 <label><input type="radio" name="satisfied" value="yes" <?=$satisfied==='yes'?'checked':''?> required> Yes / ඔව්</label>
                 <label><input type="radio" name="satisfied" value="no" <?=$satisfied==='no'?'checked':''?> required> No / නැත</label>

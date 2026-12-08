@@ -25,7 +25,7 @@ if(empty($_SESSION['complaint_response_csrf'])){
 $csrfToken=$_SESSION['complaint_response_csrf'];
 $success=isset($_GET['responded'])&&$_GET['responded']==='1';
 if($_SERVER['REQUEST_METHOD']==='POST'){
-	$submittedCsrf=$_POST['csrf_token']??'';
+	$submittedCsrf=$_POST['csrf_token']??'';s
 	$postedId=$_POST['complaint_id']??'';
 	$postedResponse=$_POST['response']??'';
 	$complaintId=is_string($postedId)&&ctype_digit($postedId)?(int)$postedId:0;

@@ -53,6 +53,22 @@
 	font-weight: 800;
 }
 
+.home-shell .home-copy {
+	justify-self: start;
+}
+
+.home-shell .home-contact {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	width: max-content;
+	max-width: 100%;
+	margin-top: 16px;
+	margin-right: auto;
+	margin-left: auto;
+}
+
 .home-shell .home-info-panel,
 .home-shell .home-service-card,
 .home-shell .home-event-card {
@@ -119,31 +135,73 @@
 	padding: 34px 20px 0;
 }
 
+.home-hero {
+	grid-template-columns: minmax(320px, .38fr) minmax(620px, .62fr) !important;
+	justify-items: stretch !important;
+	align-items: start;
+	gap: 28px;
+}
+
+.home-hero .home-copy {
+	align-self: start;
+	padding-top: 0;
+}
+
+.home-hero .home-document-guide {
+	width: 100%;
+	padding: 0;
+}
+
+.home-document-guide .home-services-inner {
+	max-width: none;
+	margin: 0;
+}
+
 .home-document-guide-card {
-	display: block;
-	padding: 20px 22px;
+	display: grid;
+	grid-template-rows: auto auto;
+	gap: 16px;
+	padding: 22px;
 	border: 1px solid rgba(116, 19, 51, .18);
 	border-radius: 12px;
 	background: rgba(255, 255, 255, .86);
 	box-shadow: 0 10px 24px rgba(74, 17, 38, .06);
 }
 
+.home-document-guide-heading {
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	padding: 0 8px 14px;
+	border-bottom: 1px solid rgba(116, 19, 51, .14);
+	text-align: center;
+}
+
+.home-document-guide-heading h2 {
+	margin: 0;
+	font-family: Georgia, "Times New Roman", serif;
+	font-size: 28px;
+	line-height: 1.25;
+}
+
 .home-document-link-grid {
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 10px;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	width: 100%;
+	margin: 0 auto;
+	gap: 12px;
 }
 
 .home-document-guide-card .home-document-button {
 	display: flex;
 	width: 100%;
-	min-height: 52px;
+	min-height: 68px;
 	align-items: center;
 	justify-content: flex-start;
 	gap: 8px;
-	padding: 8px 10px;
-	font-size: 12px;
-	line-height: 1.3;
+	padding: 10px 12px;
+	font-size: 13px;
+	line-height: 1.25;
 	text-align: left;
 	white-space: normal;
 }
@@ -203,6 +261,15 @@
 }
 
 @media (max-width: 900px) {
+	.home-hero {
+		grid-template-columns: 1fr !important;
+		gap: 24px;
+	}
+
+	.home-document-guide-heading {
+		padding: 4px 10px 12px;
+	}
+
 	.home-document-link-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}

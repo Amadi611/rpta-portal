@@ -23,25 +23,24 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
       </div>
       <div class="home-contact"><span>General Contact</span><a href="tel:<?=h(CONTACT_PHONE)?>"><?=h(CONTACT_PHONE)?></a></div>
     </div>
-  </section>
-  <script>//SCRIPT: HOME ASSISTANT</script>
-  <section class="home-document-guide" id="documents-to-bring" aria-labelledby="documents-to-bring-title">
-    <div class="home-services-inner">
-      <div class="home-section-heading">
-        <h2 id="documents-to-bring-title"><?=h($homeDocumentTitle)?></h2>
-      </div>
-      <div class="home-document-guide-card">
-        <div class="home-document-link-grid" lang="<?=h(lang())?>">
-          <?php foreach($documentSection['documents'] as $document):?>
-            <?php if(!empty($document['file'])):?>
-              <a class="home-button home-button-primary home-document-button" href="<?=h(BASE_URL.'/documents/'.$document['file'])?>" target="_blank" rel="noopener noreferrer"><span class="document-pdf-icon" aria-hidden="true">PDF</span><span><?=h($document['label'])?></span></a>
-            <?php else:?>
-              <span class="home-button home-button-primary home-document-button" aria-disabled="true"><span class="document-pdf-icon" aria-hidden="true">INFO</span><span><?=h($document['label'])?></span></span>
-            <?php endif;?>
-          <?php endforeach;?>
+    <section class="home-document-guide" id="documents-to-bring" aria-labelledby="documents-to-bring-title">
+      <div class="home-services-inner">
+        <div class="home-document-guide-card">
+          <div class="home-document-guide-heading">
+            <h2 id="documents-to-bring-title"><?=h($homeDocumentTitle)?></h2>
+          </div>
+          <div class="home-document-link-grid" lang="<?=h(lang())?>">
+            <?php foreach($documentSection['documents'] as $document):?>
+              <?php if(!empty($document['file'])):?>
+                <a class="home-button home-button-primary home-document-button" href="<?=h(BASE_URL.'/documents/'.$document['file'])?>" target="_blank" rel="noopener noreferrer"><span class="document-pdf-icon" aria-hidden="true">PDF</span><span><?=h($document['label'])?></span></a>
+              <?php else:?>
+                <span class="home-button home-button-primary home-document-button" aria-disabled="true"><span class="document-pdf-icon" aria-hidden="true">INFO</span><span><?=h($document['label'])?></span></span>
+              <?php endif;?>
+            <?php endforeach;?>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   </section>
   <section class="home-services" id="services" aria-labelledby="home-services-title">
     <div class="home-services-inner">
