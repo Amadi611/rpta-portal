@@ -136,14 +136,15 @@
 }
 
 .home-hero {
-	grid-template-columns: minmax(320px, .38fr) minmax(620px, .62fr) !important;
+	grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
 	justify-items: stretch !important;
-	align-items: start;
-	gap: 28px;
+	align-items: stretch;
+	gap: 32px;
 }
 
 .home-hero .home-copy {
-	align-self: start;
+	align-self: center;
+	justify-self: center;
 	padding-top: 0;
 }
 
