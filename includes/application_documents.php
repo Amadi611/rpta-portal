@@ -1,14 +1,14 @@
 <?php
 return [
 	'si'=>[
-		'title'=>'ආයතනයට පැමිණීමට පෙර රැගෙන ආ යුතු ලියකියවිලි',
+		'title'=>'අපගේ සේවාවන්',
 		'documents'=>[
 			['file'=>'Route_permit_Transfer_Request_Application.pdf','label'=>'බස් රථ මාරුව'],
 			['file'=>'permit-amendment-owner-deceased.pdf','label'=>'හිමිකම් ක්‍රියාත්මක කිරීම'],
 			['file'=>'Conductor_License_Application.pdf','label'=>'කොන්දොස්තර බලපත්‍ර'],
 			['file'=>null,'label'=>'කොන්දොස්තර පුහුණුව'],
 			['file'=>null,'label'=>'රියදුරු පුහුණුව'],
-			['file'=>null,'label'=>'ඔම්නි ලිපි (අවසර ලේඛන) ලබාගැනීම'],
+			['file'=>null,'label'=>'ඔම්නි ලිපි ලබාගැනීම'],
 			['file'=>null,'label'=>'බස් නැවතුම්පොළ පහසුකම් ලබාගැනීම'],
 			['file'=>'Route_Permit_Extend_Application.pdf','label'=>'බලපත්‍ර දීර්ඝ කිරීම'],
 			['file'=>'new-bus-conductor-license.pdf','label'=>'නව බලපත්‍ර නිකුත් කිරීම'],
@@ -16,22 +16,22 @@ return [
 		]
 	],
 	'en'=>[
-		'title'=>'Documents to Bring Before Visiting the Institution',
+		'title'=>'Our Services',
 		'documents'=>[
-			['file'=>'Route_permit_Transfer_Request_Application.pdf','label'=>'bus change'],
+			['file'=>'Route_permit_Transfer_Request_Application.pdf','label'=>'Bus change'],
 			['file'=>'permit-amendment-owner-deceased.pdf','label'=>'Exercise of ownership rights'],
 			['file'=>'Conductor_License_Application.pdf','label'=>'Conductor licenses'],
 			['file'=>null,'label'=>'Conductor training'],
-			['file'=>null,'label'=>'Driver training(PT)'],
-			['file'=>null,'label'=>"Obtaining 'Omni' letters (authorization documents)"],
+			['file'=>null,'label'=>'Public Transport Training'],
+			['file'=>null,'label'=>"Obtaining 'Omni' letters"],
 			['file'=>null,'label'=>'Access to bus stand facilities(NTC)'],
-			['file'=>'Route_Permit_Extend_Application.pdf','label'=>'Extension of licenses'],
+			['file'=>'Route_Permit_Extend_Application.pdf','label'=>'Extension of Permit'],
 			['file'=>'new-bus-conductor-license.pdf','label'=>'Issuance of new licenses'],
 			['file'=>'Route_permit_Transfer_Request_Application.pdf','label'=>'Bus Transfer']
 		]
 	],
 	'ta'=>[
-		'title'=>'அலுவலகத்திற்கு வருவதற்கு முன் கொண்டுவர வேண்டிய ஆவணங்கள்',
+		'title'=>'Our Services',
 		'documents'=>[
 			['file'=>'Route_permit_Transfer_Request_Application.pdf','label'=>'பேருந்துகளைப் பரிமாற்றுதல்'],
 			['file'=>'permit-amendment-owner-deceased.pdf','label'=>'உரிமை உரிமைகளைப் பயன்படுத்துதல்'],
