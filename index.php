@@ -20,6 +20,7 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
           <a class="home-button home-button-primary" href="register.php">Register as a Client</a>
           <a class="home-button home-button-secondary" href="<?=h(BASE_URL.'/feedback.php')?>">Feedback</a>
         <?php endif;?>
+        <a class="home-button home-button-primary" href="<?=h(BASE_URL.'/documents/Route_permit_Transfer_Request_Application.pdf')?>" target="_blank" rel="noopener noreferrer">Bus transfer</a>
       </div>
       <div class="home-contact"><span>General Contact</span><a href="tel:<?=h(CONTACT_PHONE)?>"><?=h(CONTACT_PHONE)?></a></div>
     </div>
