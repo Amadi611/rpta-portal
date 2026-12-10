@@ -4,6 +4,11 @@ $tab=$_GET['tab']??'services';
 $canManageOperationalData=in_array(role(),['data_entry','super_admin'],true);
 $canManageDocuments=in_array(role(),['admin','data_entry','super_admin'],true);
 $canManageHomeDocuments=in_array(role(),['data_entry','super_admin'],true);
+$homeDocumentLabelCopy=[
+ 'en'=>['en'=>'English label','si'=>'Sinhala label','ta'=>'Tamil label'],
+ 'si'=>['en'=>'ඉංග්‍රීසි ලේබලය','si'=>'සිංහල ලේබලය','ta'=>'දෙමළ ලේබලය'],
+ 'ta'=>['en'=>'ஆங்கில லேபிள்','si'=>'சிங்கள லேபிள்','ta'=>'தமிழ் லேபிள்']
+][lang()];
 if(!in_array($tab,['services','vehicles','stands','faqs','home_documents','documents'],true)) $tab='services';
 if(!$canManageOperationalData && !(($canManageDocuments && $tab==='documents') || ($canManageHomeDocuments && $tab==='home_documents'))) redirect('dashboard.php');
 $msg='';$err='';
@@ -128,9 +133,9 @@ document.addEventListener('submit', (event) => {
 		<form method="post" enctype="multipart/form-data">
 			<input type="hidden" name="entity" value="home_documents">
 			<input type="hidden" name="id" value="<?=(int)($editRow['id']??0)?>">
-			<label>English label</label><input name="label_en" value="<?=h($editRow['label_en']??'')?>" required>
-			<label>Sinhala label</label><input name="label_si" value="<?=h($editRow['label_si']??'')?>" required>
-			<label>Tamil label</label><input name="label_ta" value="<?=h($editRow['label_ta']??'')?>" required>
+			<label><?=h($homeDocumentLabelCopy['en'])?></label><input name="label_en" value="<?=h($editRow['label_en']??'')?>" required>
+			<label><?=h($homeDocumentLabelCopy['si'])?></label><input name="label_si" value="<?=h($editRow['label_si']??'')?>" required>
+			<label><?=h($homeDocumentLabelCopy['ta'])?></label><input name="label_ta" value="<?=h($editRow['label_ta']??'')?>" required>
 			<label>PDF file <?= $editRow?'(optional to keep current file)':'(optional)' ?></label>
 			<input type="file" name="document_file" accept="application/pdf,.pdf">
 			<?php if(!empty($editRow['file_path'])):?><p><a class="table-link" href="../<?=h($editRow['file_path'])?>" target="_blank" rel="noopener noreferrer">Open current PDF</a></p><?php endif;?>
@@ -141,7 +146,7 @@ document.addEventListener('submit', (event) => {
 	</div>
 	<div class="table-wrap">
 		<table class="table">
-			<thead><tr><th>English label</th><th>Sinhala label</th><th>Tamil label</th><th>File</th><th>Visibility</th><th>Action</th></tr></thead>
+			<thead><tr><th><?=h($homeDocumentLabelCopy['en'])?></th><th><?=h($homeDocumentLabelCopy['si'])?></th><th><?=h($homeDocumentLabelCopy['ta'])?></th><th>File</th><th>Visibility</th><th>Action</th></tr></thead>
 			<tbody><?php $rs=$conn->query('SELECT * FROM home_documents ORDER BY sort_order,id');while($x=$rs->fetch_assoc()):?>
 				<tr>
 					<td><?=h($x['label_en'])?></td><td><?=h($x['label_si'])?></td><td><?=h($x['label_ta'])?></td>
