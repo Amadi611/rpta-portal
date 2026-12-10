@@ -1,30 +1,16 @@
-# SPRPTA ML Chatbot
+# SPRPTA Chatbot
 
-This portal uses a real machine-learning intent classifier for the Assistant.
+The Assistant uses the MySQL FAQ knowledge base for authoritative answers.
 
-## Training data
-- 400 starter FAQ questions
-- 40 intents
+## FAQ data
+- Source: `sql/faqs_400.sql`
+- 400 starter questions across 40 intents
 - Sinhala + English questions
 
-## Model
-- TF-IDF word 1-2 grams
-- TF-IDF character 2-5 grams
-- Linear Support Vector Classifier (LinearSVC)
-- The trained model is exported to `data/ml_model.json`.
-
 ## Runtime
-The PHP chatbot loads `data/ml_model.json` directly through `ml_predict.php`.
-Therefore, Python is **not required to run the chatbot** after the model has been trained and exported.
+The chatbot retrieves answers from the MySQL `faqs` table. If the table is empty, the application imports `sql/faqs_400.sql` once in a transaction. Existing FAQ records are left unchanged.
 
-## Retraining
-If official FAQs are later added/changed:
-1. Update `data/faqs.json`.
-2. Install Python + scikit-learn:
-   `pip install -r requirements.txt`
-3. Run:
-   `python train_model.py`
-4. The new `data/ml_model.json` is generated automatically.
+Suggested questions specify their FAQ intent and return the corresponding Sinhala database answer directly. Free-text questions search the same FAQ table before using the optional local AI fallback. Python and Ollama are not required for suggested-question answers.
 
-## Project evidence
-The included model was trained on 400 questions and 40 intents. A 20% stratified validation split was used during development before refitting the final deployed model on all 400 questions. The recorded validation accuracy is stored in `data/ml_model.json`.
+## Updating FAQ data
+Update `sql/faqs_400.sql` for a fresh database. To update an existing database, apply the intended FAQ changes to its `faqs` table; the initial seed is not replayed over existing records.

@@ -152,6 +152,54 @@ $tables = [
 ];
 foreach($tables as $sql) $conn->query($sql);
 
+$faqSeedError=null;
+$faqRows=$conn->query('SELECT id FROM faqs LIMIT 1');
+if(!$faqRows){
+    $faqSeedError='Could not inspect FAQ knowledge base: '.$conn->error;
+} elseif($faqRows->num_rows===0){
+    $faqSeedLock=$conn->query("SELECT GET_LOCK('rpta_portal_faq_seed', 10) AS acquired");
+    $faqSeedLockRow=$faqSeedLock?$faqSeedLock->fetch_assoc():null;
+    if(!$faqSeedLockRow||(int)$faqSeedLockRow['acquired']!==1){
+        $faqSeedError='Could not acquire FAQ seed lock: '.$conn->error;
+    } else {
+        $faqRows=$conn->query('SELECT id FROM faqs LIMIT 1');
+        if(!$faqRows){
+            $faqSeedError='Could not recheck FAQ knowledge base: '.$conn->error;
+        } elseif($faqRows->num_rows===0){
+            $faqSeedPath=__DIR__.'/sql/faqs_400.sql';
+            $faqSeedSql=is_readable($faqSeedPath)?file_get_contents($faqSeedPath):false;
+            if($faqSeedSql===false){
+                $faqSeedError='Could not read FAQ seed file: '.$faqSeedPath;
+            } elseif(!$conn->begin_transaction()){
+                $faqSeedError='Could not begin FAQ seed transaction: '.$conn->error;
+            } else {
+                $faqSeeded=$conn->multi_query($faqSeedSql);
+                if($faqSeeded){
+                    do {
+                        $faqResult=$conn->store_result();
+                        if($faqResult)$faqResult->free();
+                        if(!$conn->more_results())break;
+                        if(!$conn->next_result()){$faqSeeded=false;break;}
+                    } while(true);
+                }
+                if(!$faqSeeded||$conn->errno){
+                    $faqSeedError='Could not import FAQ seed file: '.$conn->error;
+                    $conn->rollback();
+                } elseif(!$conn->commit()){
+                    $faqSeedError='Could not commit FAQ seed data: '.$conn->error;
+                    $conn->rollback();
+                }
+            }
+        }
+        $conn->query("SELECT RELEASE_LOCK('rpta_portal_faq_seed')");
+    }
+}
+if($faqSeedError!==null){
+    error_log($faqSeedError);
+    http_response_code(503);
+    die('FAQ knowledge base is temporarily unavailable.');
+}
+
 $userIsActiveColumn=$conn->query("SHOW COLUMNS FROM users LIKE 'is_active'");
 if(!$userIsActiveColumn){
     error_log('Could not inspect users account status schema: '.$conn->error);
