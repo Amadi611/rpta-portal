@@ -83,8 +83,6 @@ $passSql=$department!==null?"SELECT COUNT(*) c FROM passenger_profiles p JOIN us
 $passStmt=$conn->prepare($passSql);
 if($department!==null) $passStmt->bind_param('s',$department);
 $passStmt->execute(); $passCount=(int)($passStmt->get_result()->fetch_assoc()['c']??0);
-$vehicleCount=(int)($conn->query('SELECT COUNT(*) c FROM vehicles')->fetch_assoc()['c']??0);
-$standCount=(int)($conn->query('SELECT COUNT(*) c FROM bus_stands')->fetch_assoc()['c']??0);
 $completedCount=0; $pendingCount=0;
 if($department!==null){
 	$statusCountStmt=$conn->prepare("SELECT SUM(status='completed') completed_count,SUM(status<>'completed') pending_count FROM tokens WHERE department=?");
@@ -92,7 +90,6 @@ if($department!==null){
 	$statusCounts=$statusCountStmt->get_result()->fetch_assoc();
 	$completedCount=(int)($statusCounts['completed_count']??0); $pendingCount=(int)($statusCounts['pending_count']??0);
 }
-$canViewOperationalData=in_array($r,['data_entry','super_admin'],true);
 $canViewAdminReports=in_array($r,['admin','super_admin'],true);
 $canViewDashboardCharts=in_array($r,['admin','super_admin','data_entry'],true);
 $monthlyTokenLabels=[];
@@ -395,7 +392,7 @@ complaintResponsePopup?.addEventListener('close',()=>{
 	<a class="dash-card dashboard-card-link dash-card-tokens" href="admin/tokens.php" aria-label="Open token records"><div class="muted">Token</div><strong><?=$tokenCount?></strong></a>
 	<?php if($department!==null):?><a class="dash-card dashboard-card-link dash-card-completed" href="admin/tokens.php?status=completed" aria-label="Open completed list"><div class="muted">Completed List</div><strong><?=$completedCount?></strong></a><a class="dash-card dashboard-card-link dash-card-pending" href="admin/tokens.php?status=pending" aria-label="Open pending list"><div class="muted">Pending List</div><strong><?=$pendingCount?></strong></a><?php endif;?>
 	<?php if(in_array($r,['data_entry','super_admin'],true)):?><a class="dash-card dashboard-card-link dash-card-documents" href="admin/data_entry.php?tab=home_documents" aria-label="Manage home page documents"><div class="muted">Home Page Documents</div><strong><?=$homeDocCount?></strong></a><a class="dash-card dashboard-card-link dash-card-documents" href="admin/data_entry.php?tab=documents" aria-label="Manage documents section"><div class="muted">Documents Section</div><strong><?=$docCount?></strong></a><?php else:?><a class="dash-card dashboard-card-link dash-card-documents" href="documents.php" aria-label="Open documents"><div class="muted">Documents</div><strong><?=$docCount?></strong></a><?php endif;?>
-	<?php if(is_staff()):?><a class="dash-card dashboard-card-link dash-card-clients" href="admin/passengers.php" aria-label="Open client records"><div class="muted">Clients</div><strong><?=$passCount?></strong></a><?php if($canViewOperationalData):?><a class="dash-card dashboard-card-link dash-card-vehicles" href="admin/data_entry.php?tab=vehicles" aria-label="Open vehicle records"><div class="muted">Vehicles</div><strong><?=$vehicleCount?></strong></a><a class="dash-card dashboard-card-link dash-card-stands" href="admin/data_entry.php?tab=stands" aria-label="Open bus stand records"><div class="muted">Bus Stands</div><strong><?=$standCount?></strong></a><?php endif;?><?php if($canViewAdminReports):?><a class="dash-card dashboard-card-link dash-card-feedback" href="admin/feedback.php" aria-label="Open feedback records"><div class="muted">Feedback</div><strong><?=$feedbackCount?></strong></a><a class="dash-card dashboard-card-link dash-card-complaints" href="admin/complaints.php" aria-label="Open complaint records"><div class="muted">Complaints</div><strong><?=$complaintCount?></strong></a><?php endif;?><?php endif;?>
+	<?php if(is_staff()):?><a class="dash-card dashboard-card-link dash-card-clients" href="admin/passengers.php" aria-label="Open client records"><div class="muted">Clients</div><strong><?=$passCount?></strong></a><?php if($canViewAdminReports):?><a class="dash-card dashboard-card-link dash-card-feedback" href="admin/feedback.php" aria-label="Open feedback records"><div class="muted">Feedback</div><strong><?=$feedbackCount?></strong></a><a class="dash-card dashboard-card-link dash-card-complaints" href="admin/complaints.php" aria-label="Open complaint records"><div class="muted">Complaints</div><strong><?=$complaintCount?></strong></a><?php endif;?><?php endif;?>
 </div><?php endif;?>
 <?php if($canViewDashboardCharts):?>
 <section class="dashboard-visualizations" aria-labelledby="dashboard-visualizations-title">

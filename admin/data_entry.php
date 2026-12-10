@@ -9,7 +9,7 @@ $homeDocumentLabelCopy=[
  'si'=>['en'=>'ඉංග්‍රීසි ලේබලය','si'=>'සිංහල ලේබලය','ta'=>'දෙමළ ලේබලය'],
  'ta'=>['en'=>'ஆங்கில லேபிள்','si'=>'சிங்கள லேபிள்','ta'=>'தமிழ் லேபிள்']
 ][lang()];
-if(!in_array($tab,['services','vehicles','stands','faqs','home_documents','documents'],true)) $tab='services';
+if(!in_array($tab,['services','faqs','home_documents','documents'],true)) $tab='services';
 if(!$canManageOperationalData && !(($canManageDocuments && $tab==='documents') || ($canManageHomeDocuments && $tab==='home_documents'))) redirect('dashboard.php');
 $msg='';$err='';
 function go_tab($t){header('Location: data_entry.php?tab='.urlencode($t));exit;}
@@ -77,7 +77,7 @@ $pageStyles=['assets/data-entry.css'];$pageBodyClass=in_array($tab,['documents',
 ?>
 <div class="page"><div class="section-title"><div><span class="badge">DATA ENTRY</span><h2>Data Entry Management / දත්ත කළමනාකරණය</h2><p class="muted">Enter, edit and delete operational data.</p></div><a class="secondary-btn" href="../dashboard.php">← Dashboard</a></div>
 <?php if($msg):?><div class="notice success"><?=h($msg)?></div><?php endif;?><?php if($err):?><div class="notice danger"><?=h($err)?></div><?php endif;?>
-<div class="tabs"><?php if($canManageOperationalData):?><a class="<?= $tab==='services'?'active':''?>" href="?tab=services">Services</a><a class="<?= $tab==='vehicles'?'active':''?>" href="?tab=vehicles">Vehicles</a><a class="<?= $tab==='stands'?'active':''?>" href="?tab=stands">Bus Stands</a><a class="<?= $tab==='faqs'?'active':''?>" href="?tab=faqs">FAQ / AI</a><?php endif;?><?php if($canManageHomeDocuments):?><a class="<?= $tab==='home_documents'?'active':''?>" href="?tab=home_documents">Home Page Documents</a><?php endif;?><a class="<?= $tab==='documents'?'active':''?>" href="?tab=documents">Documents Section</a></div>
+<div class="tabs"><?php if($canManageOperationalData):?><a class="<?= $tab==='services'?'active':''?>" href="?tab=services">Services</a><a class="<?= $tab==='faqs'?'active':''?>" href="?tab=faqs">FAQ / AI</a><?php endif;?><?php if($canManageHomeDocuments):?><a class="<?= $tab==='home_documents'?'active':''?>" href="?tab=home_documents">Home Page Documents</a><?php endif;?><a class="<?= $tab==='documents'?'active':''?>" href="?tab=documents">Documents Section</a></div>
 <script>
 document.addEventListener('submit', (event) => {
 	const form = event.target;
