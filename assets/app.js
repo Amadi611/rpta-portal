@@ -1,24 +1,31 @@
 const BASE='/rpta_portal';
 const fab=document.getElementById('chatFab'),box=document.getElementById('chatBox'),closeBtn=document.getElementById('chatClose'),body=document.getElementById('chatBody'),input=document.getElementById('chatInput'),send=document.getElementById('sendChat');
 let sessionKey='web-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-const quick=[
-	{question:'සේවා ටෝකනයක් ලබාගන්නේ කෙසේද?',intent:'token'},
-	{question:'බාගත කළ හැකි ලේඛන මොනවාද?',intent:'documents'},
-	{question:'පැමිණිල්ලක් ඉදිරිපත් කරන්නේ කෙසේද?',intent:'complaint'},
-	{question:'අධිකාරියේ දුරකථන අංකය කුමක්ද?',intent:'general_contact'},
-	{question:'බස් මාර්ග තොරතුරු ලබාගන්නේ කොහෙන්ද?',intent:'bus_routes'},
-	{question:'වෙබ් අඩවියෙන් ලබාගත හැකි සේවා මොනවාද?',intent:'website_help'},
-	{question:'පෞද්ගලික බස් රථ පිළිබඳ තොරතුරු ලබාගන්නේ කෙසේද?',intent:'operator'},
-	{question:'ත්‍රිරෝද රථ සේවා පිළිබඳ තොරතුරු ලබාගන්නේ කොහෙන්ද?',intent:'three_wheeler'},
-	{question:'කාර්යාල වේලාවන් මොනවාද?',intent:'office_hours'},
-	{question:'ටෝකනය බාගත කරගන්නේ කෙසේද?',intent:'token_download'},
-	{question:'ලියාපදිංචි වන්නේ කෙසේද?',intent:'account_registration'},
-	{question:'ප්‍රතිචාරයක් ලබාදෙන්නේ කෙසේද?',intent:'feedback'}
-];
 function addMsg(text,who='bot'){if(!body)return;const d=document.createElement('div');d.className='bubble '+who;d.innerHTML=text;body.appendChild(d);body.scrollTop=body.scrollHeight}
-function renderQuick(){const q=document.getElementById('quickQuestions');if(!q)return;q.innerHTML='';quick.forEach(item=>{const b=document.createElement('button');b.className='quick-q';b.textContent=item.question;b.onclick=()=>ask(item.question,item.intent);q.appendChild(b)})}
+async function renderQuick(){
+	const q=document.getElementById('quickQuestions');
+	if(!q)return;
+	q.innerHTML='';
+	try{
+		const response=await fetch(BASE+'/chatbot.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:'quick_questions'})});
+		const data=await response.json();
+		if(!response.ok||!Array.isArray(data.questions))throw new Error(data.error||'Quick questions could not be loaded.');
+		data.questions.forEach(item=>{
+			const button=document.createElement('button');
+			button.className='quick-q';
+			button.textContent=item.question;
+			button.onclick=()=>ask(item.question,item.id);
+			q.appendChild(button);
+		});
+	}catch(error){
+		console.error('Could not load chatbot quick questions:',error);
+		const message=document.createElement('p');
+		message.textContent='ඉක්මන් ප්‍රශ්න පූරණය කළ නොහැක. පසුව නැවත උත්සාහ කරන්න.';
+		q.appendChild(message);
+	}
+}
 const greetings={si:'ආයුබෝවන්! RPTA සේවා, ටෝකන, ලේඛන, බස් මාර්ග හෝ පැමිණිලි ගැන අහන්න.',en:'Hello! Ask about RPTA services, tokens, documents, routes or complaints.',ta:'வணக்கம்! RPTA சேவைகள், டோக்கன்கள், ஆவணங்கள், பேருந்து வழித்தடங்கள் அல்லது புகார்கள் பற்றி கேளுங்கள்.'};
-async function ask(question='',quickIntent=''){const q=(question||input?.value||'').trim();if(!q)return;addMsg(q,'user');if(input)input.value='';try{const payload={action:quickIntent?'quick_question':'ask',question:q,session_key:sessionKey};if(quickIntent)payload.quick_intent=quickIntent;const r=await fetch(BASE+'/chatbot.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(payload)});const j=await r.json();if(j.error)addMsg('⚠️ <b>සහායක:</b><br>'+String(j.error).replace(/\n/g,'<br>'));else addMsg(j.answer||'වැඩිදුර සහාය සඳහා අධිකාරිය අමතන්න.');if(j.documents?.length){const c=document.getElementById('chatDocs');c.innerHTML='';j.documents.forEach(d=>{const el=document.createElement('div');el.className='chat-doc';const link=document.createElement('a');link.href=d.url;link.download='';link.textContent=d.title;el.append('📄 ',link);c.appendChild(el)})}}catch(e){addMsg('සමාවන්න, සහායක තාවකාලිකව ලබාගත නොහැක.')}}
+async function ask(question='',quickFaqId=null){const q=(question||input?.value||'').trim();if(!q)return;addMsg(q,'user');if(input)input.value='';try{const payload={action:quickFaqId?'quick_question':'ask',question:q,session_key:sessionKey};if(quickFaqId)payload.faq_id=String(quickFaqId);const r=await fetch(BASE+'/chatbot.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(payload)});const j=await r.json();if(j.error)addMsg('⚠️ <b>සහායක:</b><br>'+String(j.error).replace(/\n/g,'<br>'));else addMsg(j.answer||'වැඩිදුර සහාය සඳහා අධිකාරිය අමතන්න.');if(j.documents?.length){const c=document.getElementById('chatDocs');c.innerHTML='';j.documents.forEach(d=>{const el=document.createElement('div');el.className='chat-doc';const link=document.createElement('a');link.href=d.url;link.download='';link.textContent=d.title;el.append('📄 ',link);c.appendChild(el)})}}catch(e){console.error('Could not get chatbot answer:',e);addMsg('සමාවන්න, සහායක තාවකාලිකව ලබාගත නොහැක.')}}
 if(fab)fab.onclick=()=>box.classList.toggle('open');if(closeBtn)closeBtn.onclick=()=>box.classList.remove('open');const homeAssistant=document.getElementById('homeAssistant');if(homeAssistant)homeAssistant.onclick=()=>{box.classList.add('open');input?.focus()};if(send)send.onclick=ask;if(input)input.addEventListener('keydown',e=>{if(e.key==='Enter')ask()});renderQuick();
 const language=document.documentElement.lang||'si';
 if(body&&body.childElementCount===0)addMsg(greetings[language]||greetings.si);
