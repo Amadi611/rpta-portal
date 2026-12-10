@@ -5,6 +5,7 @@ $name=$_SESSION['user']['full_name'];
 $r=role();
 $documentSectionData=require __DIR__.'/includes/application_documents.php';
 $clientDocumentSection=$documentSectionData[lang()];
+$clientHomeDocuments=home_document_records();
 if($r==='officer_registrar'){
 	unset($_SESSION['user']);
 	session_regenerate_id(true);
@@ -77,6 +78,7 @@ if($department!==null) $feedbackStmt->bind_param('s',$department);
 $feedbackStmt->execute(); $feedbackCount=(int)($feedbackStmt->get_result()->fetch_assoc()['c']??0);
 $complaintCount=(int)($conn->query('SELECT COUNT(*) c FROM complaints')->fetch_assoc()['c']??0);
 $docCount=(int)($conn->query('SELECT COUNT(*) c FROM documents WHERE active=1')->fetch_assoc()['c']??0);
+$homeDocCount=(int)($conn->query('SELECT COUNT(*) c FROM home_documents WHERE active=1')->fetch_assoc()['c']??0);
 $passSql=$department!==null?"SELECT COUNT(*) c FROM passenger_profiles p JOIN users u ON u.id=p.user_id WHERE u.role='passenger' AND u.is_active=1 AND p.department=?":"SELECT COUNT(*) c FROM passenger_profiles p JOIN users u ON u.id=p.user_id WHERE u.role='passenger' AND u.is_active=1";
 $passStmt=$conn->prepare($passSql);
 if($department!==null) $passStmt->bind_param('s',$department);
@@ -306,7 +308,8 @@ complaintResponsePopup?.addEventListener('close',()=>{
 			<a href="admin/officers.php"><svg class="admin-sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1zm4-12V5l3-2 3 2v3"/></svg><span>Officer Records</span></a>
 			<?php if(in_array($r,['admin','data_entry','super_admin'],true)):?>
 				<?php if(in_array($r,['data_entry','super_admin'],true)):?><a href="admin/data_entry.php"><svg class="admin-sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V21h1.5L19 7.5 16.5 5 4 17.5z"/><path d="m14.5 7 2.5 2.5"/></svg><span>Data Entry</span></a><?php endif;?>
-				<a href="admin/data_entry.php?tab=documents"><svg class="admin-sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><path d="M13 3v5h5m-5-5 5 5m-2 8 3-3 2 2-3 3-3 1z"/></svg><span>Edit Document</span></a>
+				<?php if(in_array($r,['data_entry','super_admin'],true)):?><a href="admin/data_entry.php?tab=home_documents"><svg class="admin-sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 8h8m-8 4h8m-8 4h5"/></svg><span>Home Page Documents</span></a><?php endif;?>
+				<a href="admin/data_entry.php?tab=documents"><svg class="admin-sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><path d="M13 3v5h5m-5-5 5 5m-2 8 3-3 2 2-3 3-3 1z"/></svg><span>Documents Section</span></a>
 			<?php endif;?>
 			<a href="documents.php"><svg class="admin-sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h5M8 13h8m-8 4h8"/></svg><span>Document</span></a>
 		</nav>
@@ -326,9 +329,9 @@ complaintResponsePopup?.addEventListener('close',()=>{
 		<div class="client-document-guide">
 			<strong><?=h($clientDocumentSection['title'])?></strong>
 			<div class="client-document-link-grid" lang="<?=h(lang())?>">
-				<?php foreach($clientDocumentSection['documents'] as $document):?>
-					<a href="<?=h(BASE_URL.'/documents/'.$document['file'])?>" download><span class="document-pdf-icon" aria-hidden="true">PDF</span><span><?=h($document['label'])?></span></a>
-				<?php endforeach;?>
+				<?php if($clientHomeDocuments===false):?><p class="notice danger" role="alert">Home page documents could not be loaded. Please try again later.</p><?php else:foreach($clientHomeDocuments as $document):?>
+					<?php if(!empty($document['file_path'])):?><a href="<?=h(BASE_URL.'/'.$document['file_path'])?>" download><span class="document-pdf-icon" aria-hidden="true">PDF</span><span><?=h($document['label'])?></span></a><?php else:?><span><span class="document-pdf-icon" aria-hidden="true">INFO</span><span><?=h($document['label'])?></span></span><?php endif;?>
+				<?php endforeach;endif;?>
 			</div>
 		</div>
 	</div>
@@ -391,7 +394,7 @@ complaintResponsePopup?.addEventListener('close',()=>{
 <?php if($r!=='passenger'):?><div class="dashboard-grid">
 	<a class="dash-card dashboard-card-link dash-card-tokens" href="admin/tokens.php" aria-label="Open token records"><div class="muted">Token</div><strong><?=$tokenCount?></strong></a>
 	<?php if($department!==null):?><a class="dash-card dashboard-card-link dash-card-completed" href="admin/tokens.php?status=completed" aria-label="Open completed list"><div class="muted">Completed List</div><strong><?=$completedCount?></strong></a><a class="dash-card dashboard-card-link dash-card-pending" href="admin/tokens.php?status=pending" aria-label="Open pending list"><div class="muted">Pending List</div><strong><?=$pendingCount?></strong></a><?php endif;?>
-	<a class="dash-card dashboard-card-link dash-card-documents" href="documents.php" aria-label="Open documents"><div class="muted">Documents</div><strong><?=$docCount?></strong></a>
+	<?php if(in_array($r,['data_entry','super_admin'],true)):?><a class="dash-card dashboard-card-link dash-card-documents" href="admin/data_entry.php?tab=home_documents" aria-label="Manage home page documents"><div class="muted">Home Page Documents</div><strong><?=$homeDocCount?></strong></a><a class="dash-card dashboard-card-link dash-card-documents" href="admin/data_entry.php?tab=documents" aria-label="Manage documents section"><div class="muted">Documents Section</div><strong><?=$docCount?></strong></a><?php else:?><a class="dash-card dashboard-card-link dash-card-documents" href="documents.php" aria-label="Open documents"><div class="muted">Documents</div><strong><?=$docCount?></strong></a><?php endif;?>
 	<?php if(is_staff()):?><a class="dash-card dashboard-card-link dash-card-clients" href="admin/passengers.php" aria-label="Open client records"><div class="muted">Clients</div><strong><?=$passCount?></strong></a><?php if($canViewOperationalData):?><a class="dash-card dashboard-card-link dash-card-vehicles" href="admin/data_entry.php?tab=vehicles" aria-label="Open vehicle records"><div class="muted">Vehicles</div><strong><?=$vehicleCount?></strong></a><a class="dash-card dashboard-card-link dash-card-stands" href="admin/data_entry.php?tab=stands" aria-label="Open bus stand records"><div class="muted">Bus Stands</div><strong><?=$standCount?></strong></a><?php endif;?><?php if($canViewAdminReports):?><a class="dash-card dashboard-card-link dash-card-feedback" href="admin/feedback.php" aria-label="Open feedback records"><div class="muted">Feedback</div><strong><?=$feedbackCount?></strong></a><a class="dash-card dashboard-card-link dash-card-complaints" href="admin/complaints.php" aria-label="Open complaint records"><div class="muted">Complaints</div><strong><?=$complaintCount?></strong></a><?php endif;?><?php endif;?>
 </div><?php endif;?>
 <?php if($canViewDashboardCharts):?>
