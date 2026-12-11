@@ -9,6 +9,8 @@
 .service-detail-heading h2{margin:0;color:#6f0e2b;font-size:clamp(25px,3vw,34px);line-height:1.2}
 .service-detail-subtitle{margin:7px 0 0;color:#5d454c;font-size:14px;line-height:1.5}
 .service-detail-content{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(260px,.7fr);gap:24px;align-items:stretch;padding:26px 30px 30px}
+.service-detail-content-no-downloads{grid-template-columns:minmax(0,1fr)}
+.service-checklist-group{display:grid;align-content:start;gap:16px}
 .service-checklist{padding:22px;border:1px solid #e8d8de;border-radius:15px;background:#fffdfd}
 .service-checklist h3{margin:0 0 18px;color:#51152e;font-size:19px;line-height:1.45}
 .service-checklist ol{display:grid;gap:12px;margin:0;padding:0;list-style:none;counter-reset:requirements}
@@ -21,6 +23,8 @@
 .service-download-button{gap:9px;width:100%;min-height:48px;padding:12px 14px;text-align:center}
 .service-download-button svg{width:19px;height:19px;flex:0 0 19px}
 .service-download-card .notice{margin:auto 0 0}
+.service-download-list{display:grid;width:100%;gap:16px}
+.service-download-list .service-download-button{min-height:54px}
 .service-details-page a:focus-visible{outline:3px solid #17665b;outline-offset:3px}
 @media(max-width:700px){.service-detail-content{grid-template-columns:1fr;padding:20px}.service-detail-heading{padding:22px 20px}.service-download-card{min-height:0}}
 @media(max-width:480px){.service-details-page{padding:8px 14px 20px}.service-detail-heading{align-items:flex-start;gap:13px;padding:19px 16px}.service-detail-icon{width:48px;height:48px;flex-basis:48px;border-radius:14px}.service-detail-icon svg{width:24px;height:24px}.service-detail-heading h2{font-size:24px}.service-detail-subtitle{font-size:13px}.service-detail-content{gap:14px;padding:14px}.service-checklist,.service-download-card{padding:17px}.service-checklist h3{font-size:17px}.service-checklist li{align-items:flex-start;font-size:14px}}
