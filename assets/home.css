@@ -139,3 +139,13 @@ body:has(.chatbox.open) .whatsapp-fab{visibility:hidden;pointer-events:none}
 @media(max-width:900px){.home-event-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.home-hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:650px){.home-hero{grid-template-columns:1fr;gap:24px;padding:30px 18px 32px}.home-copy h1{font-size:34px}.home-photo-button{aspect-ratio:1.42;max-height:320px}.home-slide-footer{align-items:flex-start;flex-direction:column;gap:10px}.home-events{padding:24px 18px 28px}.home-event-grid{grid-template-columns:1fr}.home-services{scroll-margin-top:145px;padding:26px 18px 36px}.home-section-heading{display:block}.home-section-heading h2{margin-top:5px;font-size:27px}.home-service-grid{grid-template-columns:1fr}.home-service-grid-portal{grid-template-columns:1fr}.home-service{min-height:128px}.home-service-card h3{font-size:28px}.home-services-header h2{font-size:40px}.home-next-step-copy h2{font-size:34px}.home-next-step-inner{padding:20px 18px}.home-purpose .home-next-step-inner{padding:22px 18px}.home-purpose-heading h2{font-size:31px}.home-purpose-card{padding:20px}.home-purpose-card h3{margin-top:16px;font-size:24px}.home-purpose-card>p{font-size:16px;line-height:1.65}.home-next-step-button{width:100%}.home-next-step-actions{flex-direction:column}.home-help{scroll-margin-top:145px;padding:28px 18px 36px}.home-help .home-section-heading h2{font-size:27px}.home-help-link{gap:12px;padding:14px}.home-help-link-icon{width:40px;height:40px;flex-basis:40px}.home-help-link-copy strong{font-size:16px}.home-help-link-copy small{font-size:13px}}
+.chatbox.open{display:flex;flex-direction:column;height:min(720px,calc(100vh - 112px));max-height:calc(100vh - 112px)}
+.chat-head{flex:0 0 auto}
+.chat-inner{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;overflow:hidden}
+.chat-body{height:min(220px,24vh);min-height:70px;flex:1 1 220px}
+.quick-title,.chat-end,.chat-input{flex:0 0 auto}
+.quick-grid{min-height:60px;max-height:min(155px,18vh);flex:0 1 auto}
+.chat-answer-docs{margin-top:8px}
+.chat-answer-docs .chat-doc a{overflow-wrap:anywhere}
+.feedback-box{max-height:24vh;flex:0 1 auto;overflow-y:auto}
+@supports (height:100dvh){.chatbox.open{height:min(720px,calc(100dvh - 112px));max-height:calc(100dvh - 112px)}}

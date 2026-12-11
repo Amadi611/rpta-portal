@@ -5,6 +5,7 @@ $pageStyles=['assets/home-background.css'];
 $documentSectionData=require __DIR__.'/includes/application_documents.php';
 $documentSection=$documentSectionData[lang()];
 $homeDocumentTitle=$documentSection['home_title']??$documentSection['title'];
+$homeDocumentRecords=home_document_records();
 include __DIR__.'/includes/header.php';
 $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'login.php');
 ?>
@@ -32,13 +33,13 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
             <h2 id="documents-to-bring-title"><?=h($homeDocumentTitle)?></h2>
           </div>
           <div class="home-document-link-grid" lang="<?=h(lang())?>">
-            <?php foreach($documentSection['documents'] as $document):?>
-              <?php if(!empty($document['file'])):?>
-                <a class="home-button home-button-primary home-document-button" href="<?=h(BASE_URL.'/documents/'.$document['file'])?>" target="_blank" rel="noopener noreferrer"><span class="document-pdf-icon" aria-hidden="true">PDF</span><span><?=h($document['label'])?></span></a>
+            <?php if($homeDocumentRecords===false):?><p class="notice danger" role="alert">Home page documents could not be loaded. Please try again later.</p><?php else:foreach($homeDocumentRecords as $document):?>
+              <?php if(!empty($document['file_path'])):?>
+                <a class="home-button home-button-primary home-document-button" href="<?=h(home_document_url($document))?>" <?=($document['seed_key']??'')==='home_guide_01'?'':'target="_blank" rel="noopener noreferrer"'?>><span class="document-pdf-icon" aria-hidden="true">PDF</span><span><?=h($document['label'])?></span></a>
               <?php else:?>
                 <span class="home-button home-button-primary home-document-button" aria-disabled="true"><span class="document-pdf-icon" aria-hidden="true">INFO</span><span><?=h($document['label'])?></span></span>
               <?php endif;?>
-            <?php endforeach;?>
+            <?php endforeach;endif;?>
           </div>
         </div>
       </div>

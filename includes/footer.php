@@ -54,7 +54,6 @@ $chatGreetings=[
 		<div id="chatBody" class="chat-body" aria-live="polite"></div>
 		<div class="quick-title">Quick questions / ඉක්මන් ප්‍රශ්න</div>
 		<div id="quickQuestions" class="quick-grid"></div>
-		<div id="chatDocs" class="chat-docs"></div>
 		<div class="chat-end"><button id="endChat" class="soft-btn">⭐ End chat &amp; feedback / අවසන් කර Feedback</button></div>
 		<div id="feedbackPanel" class="feedback-box" style="display:none">
 			<b>How was your experience? / ඔබගේ අත්දැකීම කොහොමද?</b>

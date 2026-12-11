@@ -1,6 +1,46 @@
 <?php
 require_once __DIR__ . '/config.php'; require_once __DIR__ . '/local_ai_config.php'; header('Content-Type: application/json; charset=utf-8');
 $action=$_POST['action']??'';$key=trim($_POST['session_key']??'');if(!$key)$key='web-'.bin2hex(random_bytes(8));
+$quickQuestionIntents=['token','documents','complaint','general_contact','bus_routes','website_help','operator','three_wheeler','office_hours','token_download','account_registration','feedback'];
+$intentPlaceholders=implode(',',array_fill(0,count($quickQuestionIntents),'?'));
+if($action==='quick_questions'){
+ $quickQuestions=$conn->prepare("SELECT id,intent,question FROM faqs WHERE language='si' AND active=1 AND intent IN ($intentPlaceholders) ORDER BY FIELD(intent,$intentPlaceholders),id");
+ if(!$quickQuestions){error_log('Could not prepare chatbot quick questions: '.$conn->error);http_response_code(500);echo json_encode(['error'=>'ඉක්මන් ප්‍රශ්න පූරණය කළ නොහැක.'],JSON_UNESCAPED_UNICODE);exit;}
+ $quickQuestionBindings=array_merge($quickQuestionIntents,$quickQuestionIntents);
+ if(!$quickQuestions->bind_param(str_repeat('s',count($quickQuestionBindings)),...$quickQuestionBindings)||!$quickQuestions->execute()){
+  error_log('Could not load chatbot quick questions: '.$quickQuestions->error);http_response_code(500);echo json_encode(['error'=>'ඉක්මන් ප්‍රශ්න පූරණය කළ නොහැක.'],JSON_UNESCAPED_UNICODE);exit;
+ }
+ $quickQuestionRows=$quickQuestions->get_result();$questions=[];$seenIntents=[];
+ while($quickQuestionRow=$quickQuestionRows->fetch_assoc()){
+  if(isset($seenIntents[$quickQuestionRow['intent']]))continue;
+  $seenIntents[$quickQuestionRow['intent']]=true;
+  $questions[]=['id'=>(int)$quickQuestionRow['id'],'question'=>$quickQuestionRow['question']];
+ }
+ echo json_encode(['questions'=>$questions,'language'=>'si'],JSON_UNESCAPED_UNICODE);exit;
+}
+if($action==='quick_question'){
+ $faqId=$_POST['faq_id']??'';
+ if(!is_string($faqId)||!ctype_digit($faqId)||(int)$faqId<1){http_response_code(400);echo json_encode(['error'=>'කරුණාකර ලැයිස්තුවෙන් ප්‍රශ්නයක් තෝරන්න.'],JSON_UNESCAPED_UNICODE);exit;}
+ $faqBindings=array_merge([(int)$faqId],$quickQuestionIntents);
+ $faq=$conn->prepare("SELECT id,intent,question,answer FROM faqs WHERE id=? AND language='si' AND active=1 AND intent IN ($intentPlaceholders) LIMIT 1");
+ if(!$faq){error_log('Could not prepare chatbot FAQ lookup: '.$conn->error);http_response_code(500);echo json_encode(['error'=>'පිළිතුර ලබාගත නොහැක.'],JSON_UNESCAPED_UNICODE);exit;}
+ if(!$faq->bind_param('i'.str_repeat('s',count($quickQuestionIntents)),...$faqBindings)||!$faq->execute()){
+  error_log('Could not fetch chatbot FAQ answer: '.$faq->error);http_response_code(500);echo json_encode(['error'=>'පිළිතුර ලබාගත නොහැක.'],JSON_UNESCAPED_UNICODE);exit;
+ }
+ $row=$faq->get_result()->fetch_assoc();
+ if(!$row){http_response_code(404);echo json_encode(['error'=>'මෙම ප්‍රශ්නයට පිළිතුරක් දැනට නොමැත.'],JSON_UNESCAPED_UNICODE);exit;}
+ $question=$row['question'];$sid=get_session_id($key);
+ $userMessage=$conn->prepare("INSERT INTO chat_messages(chat_session_id,sender,message) VALUES(?, 'user', ?)");
+ if(!$userMessage||!$userMessage->bind_param('is',$sid,$question)||!$userMessage->execute()){
+  error_log('Could not save chatbot quick question: '.($userMessage?$userMessage->error:$conn->error));http_response_code(500);echo json_encode(['error'=>'ප්‍රශ්නය සුරැකිය නොහැක.'],JSON_UNESCAPED_UNICODE);exit;
+ }
+ $parts=preg_split('/\s+\/\s+/u',$row['answer'],2);$answer=nl2br(h($parts[1]??$row['answer']));$message='🤖 <b>SPRPTA සහායක:</b><br>'.$answer;
+ $botMessage=$conn->prepare("INSERT INTO chat_messages(chat_session_id,sender,message) VALUES(?, 'bot', ?)");
+ if(!$botMessage||!$botMessage->bind_param('is',$sid,$message)||!$botMessage->execute()){
+  error_log('Could not save chatbot quick answer: '.($botMessage?$botMessage->error:$conn->error));http_response_code(500);echo json_encode(['error'=>'පිළිතුර සුරැකිය නොහැක.'],JSON_UNESCAPED_UNICODE);exit;
+ }
+ echo json_encode(['answer'=>$message,'documents'=>docs_for($question),'answer_mode'=>'Knowledge Base','language'=>'si'],JSON_UNESCAPED_UNICODE);exit;
+}
 function get_session_id($key){global $conn;$s=$conn->prepare('SELECT id FROM chat_sessions WHERE session_key=? ORDER BY id DESC LIMIT 1');$s->bind_param('s',$key);$s->execute();$r=$s->get_result()->fetch_assoc();if($r)return(int)$r['id'];$uid=$_SESSION['user']['id']??null;$q=$conn->prepare('INSERT INTO chat_sessions(session_key,user_id) VALUES(?,?)');$q->bind_param('si',$key,$uid);$q->execute();return$q->insert_id;}
 function docs_for($text){global$conn;$t=mb_strtolower($text);$show=str_contains($t,'document')||str_contains($t,'pdf')||str_contains($t,'form')||str_contains($t,'download')||str_contains($t,'application')||str_contains($t,'license')||str_contains($t,'licence')||str_contains($t,'medical')||str_contains($t,'report')||str_contains($t,'fitness')||str_contains($t,'permit')||str_contains($t,'ලේඛ')||str_contains($t,'පෝරම')||str_contains($t,'බාගත')||str_contains($t,'අයදුම්')||str_contains($t,'බලපත්‍ර')||str_contains($t,'වෛද්‍ය')||str_contains($t,'වාර්තා');if(!$show)return[];$docs=[];$result=$conn->query('SELECT title_en,title_si,file_path FROM documents WHERE active=1 ORDER BY id');while($doc=$result->fetch_assoc()){if(!is_file(__DIR__.'/'.$doc['file_path']))continue;$docs[]=['title'=>$doc['title_en'].' / '.$doc['title_si'],'url'=>BASE_URL.'/'.str_replace('%2F','/',rawurlencode($doc['file_path']))];}return$docs;}
 function find_knowledge($question){global$conn;$words=preg_split('/[^\p{L}\p{N}]+/u',mb_strtolower($question));$stop=['what','where','when','how','can','could','please','tell','about','the','and','for','from','with','is','are','you','මට','මොකක්','මොනවද','කොහොමද','කොහේද','කවද්ද','ගැන','දෙන්න','ඕන','එක','ද','කියන්න','පුළුවන්ද'];$words=array_values(array_unique(array_filter($words,function($w)use($stop){return mb_strlen($w)>=2&&!in_array($w,$stop,true);})));$words=array_slice($words,0,10);if(!$words)return[];$parts=[];$types='';$vals=[];foreach($words as$w){$parts[]='(question LIKE ? OR answer LIKE ?)';$types.='ss';$like='%'.$w.'%';$vals[]=$like;$vals[]=$like;}$sql='SELECT question,answer,language FROM faqs WHERE active=1 AND ('.implode(' OR ',$parts).') LIMIT 15';$st=$conn->prepare($sql);if(!$st)return[];$st->bind_param($types,...$vals);$st->execute();$res=$st->get_result();$out=[];while($row=$res->fetch_assoc())$out[]=$row;return$out;}

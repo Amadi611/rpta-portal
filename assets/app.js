@@ -1,16 +1,32 @@
 const BASE='/rpta_portal';
 const fab=document.getElementById('chatFab'),box=document.getElementById('chatBox'),closeBtn=document.getElementById('chatClose'),body=document.getElementById('chatBody'),input=document.getElementById('chatInput'),send=document.getElementById('sendChat');
 let sessionKey='web-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-const quickByLanguage={
-	en:['How can I get a token?','What documents can I download?','How do I make a complaint?','What is the contact number?','Where can I get bus route information?','What are bus stand services?','What about private buses?','Three-wheeler passenger permit?','What are office hours?','Can I get a token as a PDF?','How do I register?','How do I give feedback?'],
-	si:['Token එකක් ගන්නේ කොහොමද?','ලේඛන download කරන්නේ කොහොමද?','පැමිණිල්ලක් දාන්නේ කොහොමද?','දුරකථන අංකය මොකක්ද?','බස් මාර්ග තොරතුරු කොහෙන්ද?','බස් නැවතුම් ගැන තොරතුරු?','පෞද්ගලික බස් ගැන?','ත්‍රිරෝද රථ මගී බලපත්‍රයක් ගන්නේ කොහොමද?','කාර්යාල වේලාවන් මොනවාද?','Token එක PDF එකක් විදිහට ගන්න පුළුවන්ද?','ලියාපදිංචි වෙන්නේ කොහොමද?','Feedback දෙන්නේ කොහොමද?'],
-	ta:['டோக்கனை எப்படிப் பெறுவது?','எந்த ஆவணங்களைப் பதிவிறக்கலாம்?','புகார் அளிப்பது எப்படி?','தொடர்பு தொலைபேசி எண் என்ன?','பேருந்து வழித்தடத் தகவலை எங்கே பெறலாம்?','பேருந்து நிலையச் சேவைகள் என்ன?','தனியார் பேருந்துகள் பற்றி என்ன?','முச்சக்கர வண்டி பயணிகள் அனுமதிப்பத்திரம் பெறுவது எப்படி?','அலுவலக நேரம் என்ன?','டோக்கனை PDF ஆகப் பெற முடியுமா?','பதிவு செய்வது எப்படி?','கருத்து தெரிவிப்பது எப்படி?']
-};
-const quick=quickByLanguage[document.documentElement.lang]||quickByLanguage.si;
-function addMsg(text,who='bot'){if(!body)return;const d=document.createElement('div');d.className='bubble '+who;d.innerHTML=text;body.appendChild(d);body.scrollTop=body.scrollHeight}
-function renderQuick(){const q=document.getElementById('quickQuestions');if(!q)return;q.innerHTML='';quick.forEach(x=>{const b=document.createElement('button');b.className='quick-q';b.textContent=x;b.onclick=()=>{input.value=b.textContent;ask()};q.appendChild(b)})}
+function addMsg(text,who='bot'){if(!body)return null;const d=document.createElement('div');d.className='bubble '+who;d.innerHTML=text;body.appendChild(d);body.scrollTop=body.scrollHeight;return d}
+function addDocuments(message,documents){if(!message||!Array.isArray(documents)||!documents.length)return;const list=document.createElement('div');list.className='chat-answer-docs';documents.forEach(doc=>{const item=document.createElement('div');item.className='chat-doc';const link=document.createElement('a');link.href=doc.url;link.download='';link.textContent=doc.title;item.append('📄 ',link);list.appendChild(item)});message.appendChild(list);body.scrollTop=body.scrollHeight}
+async function renderQuick(){
+	const q=document.getElementById('quickQuestions');
+	if(!q)return;
+	q.innerHTML='';
+	try{
+		const response=await fetch(BASE+'/chatbot.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:'quick_questions'})});
+		const data=await response.json();
+		if(!response.ok||!Array.isArray(data.questions))throw new Error(data.error||'Quick questions could not be loaded.');
+		data.questions.forEach(item=>{
+			const button=document.createElement('button');
+			button.className='quick-q';
+			button.textContent=item.question;
+			button.onclick=()=>ask(item.question,item.id);
+			q.appendChild(button);
+		});
+	}catch(error){
+		console.error('Could not load chatbot quick questions:',error);
+		const message=document.createElement('p');
+		message.textContent='ඉක්මන් ප්‍රශ්න පූරණය කළ නොහැක. පසුව නැවත උත්සාහ කරන්න.';
+		q.appendChild(message);
+	}
+}
 const greetings={si:'ආයුබෝවන්! RPTA සේවා, ටෝකන, ලේඛන, බස් මාර්ග හෝ පැමිණිලි ගැන අහන්න.',en:'Hello! Ask about RPTA services, tokens, documents, routes or complaints.',ta:'வணக்கம்! RPTA சேவைகள், டோக்கன்கள், ஆவணங்கள், பேருந்து வழித்தடங்கள் அல்லது புகார்கள் பற்றி கேளுங்கள்.'};
-async function ask(){const q=(input?.value||'').trim();if(!q)return;addMsg(q,'user');input.value='';try{const r=await fetch(BASE+'/chatbot.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:'ask',question:q,session_key:sessionKey})});const j=await r.json();if(j.error)addMsg('⚠️ <b>Assistant:</b><br>'+String(j.error).replace(/\n/g,'<br>'));else addMsg(j.answer||'Please contact the authority for assistance.');if(j.documents?.length){const c=document.getElementById('chatDocs');c.innerHTML='';j.documents.forEach(d=>{const el=document.createElement('div');el.className='chat-doc';const link=document.createElement('a');link.href=d.url;link.download='';link.textContent=d.title;el.append('📄 ',link);c.appendChild(el)})}}catch(e){addMsg('Sorry, the Assistant is temporarily unavailable. / සහායක තාවකාලිකව ලබාගත නොහැක.')}}
+async function ask(question='',quickFaqId=null){const q=(question||input?.value||'').trim();if(!q)return;addMsg(q,'user');if(input)input.value='';try{const payload={action:quickFaqId?'quick_question':'ask',question:q,session_key:sessionKey};if(quickFaqId)payload.faq_id=String(quickFaqId);const r=await fetch(BASE+'/chatbot.php',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(payload)});const j=await r.json();const reply=addMsg(j.error?'⚠️ <b>සහායක:</b><br>'+String(j.error).replace(/\n/g,'<br>'):(j.answer||'වැඩිදුර සහාය සඳහා අධිකාරිය අමතන්න.'));addDocuments(reply,j.documents)}catch(e){console.error('Could not get chatbot answer:',e);addMsg('සමාවන්න, සහායක තාවකාලිකව ලබාගත නොහැක.')}}
 if(fab)fab.onclick=()=>box.classList.toggle('open');if(closeBtn)closeBtn.onclick=()=>box.classList.remove('open');const homeAssistant=document.getElementById('homeAssistant');if(homeAssistant)homeAssistant.onclick=()=>{box.classList.add('open');input?.focus()};if(send)send.onclick=ask;if(input)input.addEventListener('keydown',e=>{if(e.key==='Enter')ask()});renderQuick();
 const language=document.documentElement.lang||'si';
 if(body&&body.childElementCount===0)addMsg(greetings[language]||greetings.si);

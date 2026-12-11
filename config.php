@@ -120,6 +120,22 @@ function lang(){
     $language = $_SESSION['lang'] ?? 'si';
     return in_array($language, ['si', 'en', 'ta'], true) ? $language : 'si';
 }
+function home_document_records($language = null){
+    global $conn;
+    $language = is_string($language) && in_array($language, ['en', 'si', 'ta'], true) ? $language : lang();
+    $labelColumn = 'label_'.$language;
+    $result = $conn->query("SELECT id, `$labelColumn` AS label, file_path, seed_key FROM home_documents WHERE active=1 ORDER BY sort_order,id");
+    if (!$result) {
+        error_log('Could not load home page documents: '.$conn->error);
+        return false;
+    }
+    return $result->fetch_all(MYSQLI_ASSOC);
+}
+function home_document_url(array $document){
+    if(($document['seed_key']??'')==='home_guide_01') return BASE_URL.'/service-details.php?service=bus-transfer';
+    $filePath=$document['file_path']??'';
+    return is_string($filePath)&&$filePath!==''?BASE_URL.'/'.$filePath:'';
+}
 function lang_url($language){
     $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
     if (!is_string($requestPath) || $requestPath === '') {
@@ -146,11 +162,60 @@ $tables = [
 "CREATE TABLE IF NOT EXISTS client_notifications(id INT AUTO_INCREMENT PRIMARY KEY,user_id INT NOT NULL,token_id INT NOT NULL,message VARCHAR(255) NULL,is_read TINYINT(1) NOT NULL DEFAULT 0,notification_type VARCHAR(40) NOT NULL DEFAULT 'task_completed',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,UNIQUE KEY uq_client_notifications_token_type(token_id,notification_type),KEY idx_client_notifications_user_created(user_id,created_at)) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS complaints(id INT AUTO_INCREMENT PRIMARY KEY,user_id INT NULL,category VARCHAR(80) NOT NULL,bus_number VARCHAR(40) NULL,route VARCHAR(160) NULL,service_date DATE NULL,service_time TIME NULL,location VARCHAR(200) NULL,contact_phone VARCHAR(30) NOT NULL,contact_email VARCHAR(120) NULL,description TEXT NOT NULL,response TEXT NULL,responded_at DATETIME NULL,response_seen_at DATETIME NULL,status ENUM('received','reviewing','resolved') NOT NULL DEFAULT 'received',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,KEY idx_complaints_user_responded(user_id,responded_at)) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS tokens(id INT AUTO_INCREMENT PRIMARY KEY,token_no VARCHAR(40) UNIQUE NOT NULL,user_id INT NULL,full_name VARCHAR(120) NOT NULL,nic VARCHAR(30) NOT NULL,phone VARCHAR(30) NOT NULL,email VARCHAR(120) NULL,address VARCHAR(255) NULL,district VARCHAR(80) NULL,bus_number VARCHAR(40) NULL,route VARCHAR(160) NULL,vehicle_type VARCHAR(80) NULL,vehicle_no VARCHAR(40) NULL,bus_stand VARCHAR(160) NULL,service_type VARCHAR(160) NOT NULL,department VARCHAR(40) NULL,preferred_date DATE NOT NULL,preferred_time VARCHAR(20) NOT NULL,purpose VARCHAR(255) NULL,additional_details TEXT NULL,status ENUM('pending','issued','completed','cancelled') DEFAULT 'pending',status_comment TEXT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
-"CREATE TABLE IF NOT EXISTS documents(id INT AUTO_INCREMENT PRIMARY KEY,title_en VARCHAR(200) NOT NULL,title_si VARCHAR(200) NOT NULL,file_name VARCHAR(255) NOT NULL,file_path VARCHAR(255) NOT NULL,active TINYINT(1) DEFAULT 1,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
+"CREATE TABLE IF NOT EXISTS documents(id INT AUTO_INCREMENT PRIMARY KEY,title_en VARCHAR(200) NOT NULL,title_si VARCHAR(200) NOT NULL,file_name VARCHAR(255) NOT NULL,file_path VARCHAR(255) NOT NULL,active TINYINT(1) DEFAULT 1,seed_key VARCHAR(60) NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,UNIQUE KEY uq_documents_seed_key(seed_key)) ENGINE=InnoDB",
+"CREATE TABLE IF NOT EXISTS home_documents(id INT AUTO_INCREMENT PRIMARY KEY,label_en VARCHAR(200) NOT NULL,label_si VARCHAR(200) NOT NULL,label_ta VARCHAR(200) NOT NULL,file_name VARCHAR(255) NULL,file_path VARCHAR(255) NULL,active TINYINT(1) NOT NULL DEFAULT 1,sort_order INT NOT NULL DEFAULT 0,seed_key VARCHAR(60) NULL UNIQUE,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS events(id INT AUTO_INCREMENT PRIMARY KEY,title VARCHAR(180) NOT NULL,description TEXT NULL,event_date DATE NULL,image_path VARCHAR(255) NOT NULL,active TINYINT(1) NOT NULL DEFAULT 1,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS faqs(id INT AUTO_INCREMENT PRIMARY KEY,intent VARCHAR(100) NOT NULL,question TEXT NOT NULL,answer TEXT NOT NULL,language ENUM('en','si') NOT NULL,active TINYINT(1) DEFAULT 1,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB"
 ];
 foreach($tables as $sql) $conn->query($sql);
+
+$faqSeedError=null;
+$faqRows=$conn->query('SELECT id FROM faqs LIMIT 1');
+if(!$faqRows){
+    $faqSeedError='Could not inspect FAQ knowledge base: '.$conn->error;
+} elseif($faqRows->num_rows===0){
+    $faqSeedLock=$conn->query("SELECT GET_LOCK('rpta_portal_faq_seed', 10) AS acquired");
+    $faqSeedLockRow=$faqSeedLock?$faqSeedLock->fetch_assoc():null;
+    if(!$faqSeedLockRow||(int)$faqSeedLockRow['acquired']!==1){
+        $faqSeedError='Could not acquire FAQ seed lock: '.$conn->error;
+    } else {
+        $faqRows=$conn->query('SELECT id FROM faqs LIMIT 1');
+        if(!$faqRows){
+            $faqSeedError='Could not recheck FAQ knowledge base: '.$conn->error;
+        } elseif($faqRows->num_rows===0){
+            $faqSeedPath=__DIR__.'/sql/faqs_400.sql';
+            $faqSeedSql=is_readable($faqSeedPath)?file_get_contents($faqSeedPath):false;
+            if($faqSeedSql===false){
+                $faqSeedError='Could not read FAQ seed file: '.$faqSeedPath;
+            } elseif(!$conn->begin_transaction()){
+                $faqSeedError='Could not begin FAQ seed transaction: '.$conn->error;
+            } else {
+                $faqSeeded=$conn->multi_query($faqSeedSql);
+                if($faqSeeded){
+                    do {
+                        $faqResult=$conn->store_result();
+                        if($faqResult)$faqResult->free();
+                        if(!$conn->more_results())break;
+                        if(!$conn->next_result()){$faqSeeded=false;break;}
+                    } while(true);
+                }
+                if(!$faqSeeded||$conn->errno){
+                    $faqSeedError='Could not import FAQ seed file: '.$conn->error;
+                    $conn->rollback();
+                } elseif(!$conn->commit()){
+                    $faqSeedError='Could not commit FAQ seed data: '.$conn->error;
+                    $conn->rollback();
+                }
+            }
+        }
+        $conn->query("SELECT RELEASE_LOCK('rpta_portal_faq_seed')");
+    }
+}
+if($faqSeedError!==null){
+    error_log($faqSeedError);
+    http_response_code(503);
+    die('FAQ knowledge base is temporarily unavailable.');
+}
 
 $userIsActiveColumn=$conn->query("SHOW COLUMNS FROM users LIKE 'is_active'");
 if(!$userIsActiveColumn){
@@ -285,6 +350,7 @@ $schemaRepairs = [
     "ALTER TABLE vehicles ADD COLUMN status VARCHAR(40) DEFAULT 'Active'",
     "ALTER TABLE bus_stands ADD COLUMN status VARCHAR(40) DEFAULT 'Active'",
     "ALTER TABLE documents ADD COLUMN active TINYINT(1) DEFAULT 1",
+    "ALTER TABLE documents ADD COLUMN seed_key VARCHAR(60) NULL",
     "ALTER TABLE faqs ADD COLUMN active TINYINT(1) DEFAULT 1",
     "ALTER TABLE tokens ADD COLUMN status ENUM('pending','issued','completed','cancelled') DEFAULT 'issued'",
     "ALTER TABLE tokens ADD COLUMN address VARCHAR(255) NULL",
@@ -297,6 +363,12 @@ $schemaRepairs = [
     "ALTER TABLE passenger_profiles ADD COLUMN vehicle_registration VARCHAR(40) NULL"
 ];
 foreach($schemaRepairs as $sql) @$conn->query($sql);
+$documentSeedIndex=$conn->query("SHOW INDEX FROM documents WHERE Column_name='seed_key' AND Non_unique=0");
+if(!$documentSeedIndex){
+    error_log('Could not inspect documents seed index: '.$conn->error);
+} elseif($documentSeedIndex->num_rows===0 && !$conn->query('CREATE UNIQUE INDEX uq_documents_seed_key ON documents(seed_key)')){
+    error_log('Could not create documents seed index: '.$conn->error);
+}
 @$conn->query("UPDATE services SET active=1 WHERE active IS NULL");
 @$conn->query("UPDATE vehicles SET status='Active' WHERE status IS NULL OR status=''");
 @$conn->query("UPDATE bus_stands SET status='Active' WHERE status IS NULL OR status=''");
@@ -451,28 +523,55 @@ $docs=[
  ['Route Permit Transfer Request Application (Relatives)','මාර්ග බලපත්‍රය ඥාතියෙකුට පැවරීමේ ඉල්ලුම්පත','Route_Permit_Transfer_Request_Application-Relatives.pdf'],
  ['Route Permit Transfer Request Application','මාර්ග බලපත්‍ර පැවරීමේ ඉල්ලුම්පත','Route_permit_Transfer_Request_Application.pdf']
 ];
-@$conn->query("UPDATE documents SET active=0 WHERE file_name IN ('passenger_complaint_form.pdf','passenger_service_application.pdf','transport_information_guide.pdf')");
-$findDoc=$conn->prepare('SELECT id FROM documents WHERE file_name=? LIMIT 1');
-$insertDoc=$conn->prepare('INSERT INTO documents(title_en,title_si,file_name,file_path) VALUES(?,?,?,?)');
+$findDoc=$conn->prepare('SELECT id FROM documents WHERE seed_key=? OR (seed_key IS NULL AND file_name=?) LIMIT 1');
+$markDocSeed=$conn->prepare('UPDATE documents SET seed_key=? WHERE id=? AND seed_key IS NULL');
+$insertDoc=$conn->prepare('INSERT IGNORE INTO documents(title_en,title_si,file_name,file_path,seed_key) VALUES(?,?,?,?,?)');
 if(!$findDoc){error_log('Could not prepare document lookup: '.$conn->error);}
+if(!$markDocSeed){error_log('Could not prepare document seed migration: '.$conn->error);}
 if(!$insertDoc){error_log('Could not prepare document seeding: '.$conn->error);}
-if($findDoc && $insertDoc){
-    foreach($docs as $doc){
+if($findDoc && $markDocSeed && $insertDoc){
+    foreach($docs as $index=>$doc){
         $path='documents/'.$doc[2];
         if(!is_file(__DIR__.'/'.$path)) continue;
-        $findDoc->bind_param('s',$doc[2]);
+        $seedKey='document_'.str_pad((string)($index+1),2,'0',STR_PAD_LEFT);
+        $findDoc->bind_param('ss',$seedKey,$doc[2]);
         if(!$findDoc->execute()){error_log('Could not look up document '.$doc[2].': '.$findDoc->error);continue;}
         $findResult=$findDoc->get_result();
         if(!$findResult){error_log('Could not read document '.$doc[2].': '.$findDoc->error);continue;}
         $found=$findResult->fetch_assoc();
         if($found){
-            $updateDoc=$conn->prepare('UPDATE documents SET title_en=?,title_si=?,file_path=?,active=1 WHERE id=?');
-            if(!$updateDoc){error_log('Could not prepare document update: '.$conn->error);continue;}
-            $updateDoc->bind_param('sssi',$doc[0],$doc[1],$path,$found['id']);
-            if(!$updateDoc->execute()){error_log('Could not update document '.$doc[2].': '.$updateDoc->error);}
+            $documentId=(int)$found['id'];
+            $markDocSeed->bind_param('si',$seedKey,$documentId);
+            if(!$markDocSeed->execute()){error_log('Could not mark seeded document '.$doc[2].': '.$markDocSeed->error);}
         } else {
-            $insertDoc->bind_param('ssss',$doc[0],$doc[1],$doc[2],$path);
+            $insertDoc->bind_param('sssss',$doc[0],$doc[1],$doc[2],$path,$seedKey);
             if(!$insertDoc->execute()){error_log('Could not seed document '.$doc[2].': '.$insertDoc->error);}
+        }
+    }
+}
+$homeDocumentDefaults=require __DIR__.'/includes/application_documents.php';
+$homeDocumentInsert=$conn->prepare('INSERT IGNORE INTO home_documents(label_en,label_si,label_ta,file_name,file_path,active,sort_order,seed_key) VALUES(?,?,?,?,?,1,?,?)');
+if(!$homeDocumentInsert){
+    error_log('Could not prepare home page document seeding: '.$conn->error);
+}else{
+    $englishHomeDocuments=$homeDocumentDefaults['en']['documents']??[];
+    foreach($englishHomeDocuments as $index=>$englishDocument){
+        $sinhalaDocument=$homeDocumentDefaults['si']['documents'][$index]??null;
+        $tamilDocument=$homeDocumentDefaults['ta']['documents'][$index]??null;
+        if(!is_array($sinhalaDocument)||!is_array($tamilDocument)){
+            error_log('Could not seed home page document '.($index+1).': translated labels are missing.');
+            continue;
+        }
+        $fileName=$englishDocument['file']??null;
+        $filePath=is_string($fileName)&&$fileName!==''?'documents/'.$fileName:null;
+        $sortOrder=$index+1;
+        $seedKey='home_guide_'.str_pad((string)$sortOrder,2,'0',STR_PAD_LEFT);
+        $labelEn=(string)($englishDocument['label']??'');
+        $labelSi=(string)($sinhalaDocument['label']??'');
+        $labelTa=(string)($tamilDocument['label']??'');
+        $homeDocumentInsert->bind_param('sssssis',$labelEn,$labelSi,$labelTa,$fileName,$filePath,$sortOrder,$seedKey);
+        if(!$homeDocumentInsert->execute()){
+            error_log('Could not seed home page document '.$seedKey.': '.$homeDocumentInsert->error);
         }
     }
 }
