@@ -551,9 +551,11 @@ if($findDoc && $markDocSeed && $insertDoc){
 }
 $homeDocumentDefaults=require __DIR__.'/includes/application_documents.php';
 $homeDocumentInsert=$conn->prepare('INSERT IGNORE INTO home_documents(label_en,label_si,label_ta,file_name,file_path,active,sort_order,seed_key) VALUES(?,?,?,?,?,1,?,?)');
+$homeDocumentAttachFile=$conn->prepare("UPDATE home_documents SET file_name=?,file_path=? WHERE seed_key=? AND (file_path IS NULL OR file_path='')");
 if(!$homeDocumentInsert){
     error_log('Could not prepare home page document seeding: '.$conn->error);
 }else{
+    if(!$homeDocumentAttachFile) error_log('Could not prepare home page document file update: '.$conn->error);
     $englishHomeDocuments=$homeDocumentDefaults['en']['documents']??[];
     foreach($englishHomeDocuments as $index=>$englishDocument){
         $sinhalaDocument=$homeDocumentDefaults['si']['documents'][$index]??null;
@@ -572,6 +574,11 @@ if(!$homeDocumentInsert){
         $homeDocumentInsert->bind_param('sssssis',$labelEn,$labelSi,$labelTa,$fileName,$filePath,$sortOrder,$seedKey);
         if(!$homeDocumentInsert->execute()){
             error_log('Could not seed home page document '.$seedKey.': '.$homeDocumentInsert->error);
+        }
+        if($seedKey==='home_guide_04' && $filePath!==null && $homeDocumentAttachFile){
+            if(!$homeDocumentAttachFile->bind_param('sss',$fileName,$filePath,$seedKey)||!$homeDocumentAttachFile->execute()){
+                error_log('Could not attach file to home page document '.$seedKey.': '.$homeDocumentAttachFile->error);
+            }
         }
     }
 }
