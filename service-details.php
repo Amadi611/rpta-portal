@@ -21,9 +21,18 @@ if(!is_string($requestedService)||!isset($serviceCatalog[$requestedService])){
 $service=$serviceCatalog[$requestedService];
 $language=lang();
 $serviceTitle=$service['title'][$language];
+$downloadDocuments=$service['download_documents']??null;
 $pdfPath=$service['pdf_path']??'';
 $pdfAvailable=is_string($pdfPath)&&is_file(__DIR__.'/'.$pdfPath);
-if(!$pdfAvailable) error_log('Service application PDF is missing for '.$requestedService.'.');
+$hasDownloadPanel=empty($service['no_downloads']);
+if($hasDownloadPanel&&!$pdfAvailable&&!is_array($downloadDocuments)) error_log('Service application PDF is missing for '.$requestedService.'.');
+if(is_array($downloadDocuments)){
+	foreach($downloadDocuments as $downloadDocument){
+		if(!is_file(__DIR__.'/'.$downloadDocument['file_path'])){
+			error_log('Service application PDF is missing for '.$requestedService.': '.$downloadDocument['file_path']);
+		}
+	}
+}
 $title=$serviceTitle;
 $pageStyles=['assets/service-details.css'];
 include __DIR__.'/includes/header.php';
@@ -37,6 +46,9 @@ $pageCopy=[
 		'download_description'=>'Download the SPRPTA bus transfer application to complete and submit.',
 		'download'=>'Download application PDF',
 		'download_aria'=>'Application PDF',
+		'downloads_aria'=>'Conductor license application PDFs',
+		'downloads_title'=>'Download application forms',
+		'downloads_description'=>'Download the official conductor license applications and medical report.',
 		'pdf_unavailable'=>'The application PDF is currently unavailable. Please try again later.'
 	],
 	'si'=>[
@@ -47,6 +59,9 @@ $pageCopy=[
 		'download_description'=>'පුරවා ඉදිරිපත් කිරීම සඳහා SPRPTA බස් රථ මාරු කිරීමේ අයදුම්පත බාගන්න.',
 		'download'=>'අයදුම්පත් PDF බාගන්න',
 		'download_aria'=>'අයදුම්පත් PDF ගොනුව',
+		'downloads_aria'=>'කොන්දොස්තර බලපත්‍ර අයදුම්පත් PDF ගොනු',
+		'downloads_title'=>'අයදුම්පත්‍ර බාගන්න',
+		'downloads_description'=>'නිල කොන්දොස්තර බලපත්‍ර අයදුම්පත් සහ වෛද්‍ය වාර්තාව බාගන්න.',
 		'pdf_unavailable'=>'අයදුම්පත් PDF ගොනුව දැනට ලබාගත නොහැක. කරුණාකර පසුව නැවත උත්සාහ කරන්න.'
 	],
 	'ta'=>[
@@ -57,11 +72,18 @@ $pageCopy=[
 		'download_description'=>'பூர்த்தி செய்து சமர்ப்பிக்க SPRPTA பேருந்து பரிமாற்ற விண்ணப்பத்தைப் பதிவிறக்கவும்.',
 		'download'=>'விண்ணப்ப PDF பதிவிறக்கவும்',
 		'download_aria'=>'விண்ணப்ப PDF',
+		'downloads_aria'=>'நடத்துநர் உரிம விண்ணப்ப PDFகள்',
+		'downloads_title'=>'விண்ணப்பங்களைப் பதிவிறக்கவும்',
+		'downloads_description'=>'அதிகாரப்பூர்வ நடத்துநர் உரிம விண்ணப்பங்கள் மற்றும் மருத்துவ அறிக்கையைப் பதிவிறக்கவும்.',
 		'pdf_unavailable'=>'விண்ணப்ப PDF தற்போது கிடைக்கவில்லை. மீண்டும் பின்னர் முயற்சிக்கவும்.'
 	]
 ];
-$checklistTitle=$service['checklist_title'][$language]??$service['checklist_title']['en'];
-$requiredDocuments=$service['required_documents'][$language]??$service['required_documents']['en'];
+$checklistSections=$service['checklist_sections']??[
+	[
+		'title'=>$service['checklist_title'],
+		'items'=>$service['required_documents']
+	]
+];
 ?>
 <div class="page service-details-page">
 	<div class="service-details-toolbar">
@@ -78,28 +100,62 @@ $requiredDocuments=$service['required_documents'][$language]??$service['required
 				<p class="service-detail-subtitle"><?=h($pageCopy[$language]['subtitle'])?></p>
 			</div>
 		</header>
-		<div class="service-detail-content">
-			<section class="service-checklist" aria-labelledby="service-checklist-title">
-				<h3 id="service-checklist-title"><?=h($checklistTitle)?></h3>
-				<ol>
-					<?php foreach($requiredDocuments as $requiredDocument):?>
-						<li><?=h($requiredDocument)?></li>
-					<?php endforeach;?>
-				</ol>
-			</section>
-			<aside class="service-download-card" aria-label="<?=h($pageCopy[$language]['download_aria'])?>">
+		<div class="service-detail-content<?=!$hasDownloadPanel?' service-detail-content-no-downloads':''?>">
+			<div class="service-checklist-group">
+				<?php foreach($checklistSections as $sectionIndex=>$checklistSection):?>
+					<section class="service-checklist" aria-labelledby="service-checklist-title-<?=$sectionIndex?>">
+						<h3 id="service-checklist-title-<?=$sectionIndex?>"><?=h($checklistSection['title'][$language]??$checklistSection['title']['en'])?></h3>
+						<?php if(isset($checklistSection['download'])):?>
+							<?php $sectionDownload=$checklistSection['download'];?>
+							<?php if(is_file(__DIR__.'/'.$sectionDownload['file_path'])):?>
+								<a class="primary-btn service-download-button service-checklist-download" href="<?=h(BASE_URL.'/'.$sectionDownload['file_path'])?>" download="<?=h($sectionDownload['download_name'])?>">
+									<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 16v4h14v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+									<?=h($sectionDownload['title'][$language]??$sectionDownload['title']['en'])?>
+								</a>
+							<?php else:?>
+								<p class="notice danger" role="alert"><?=h($pageCopy[$language]['pdf_unavailable'])?></p>
+							<?php endif;?>
+						<?php endif;?>
+						<ol>
+							<?php foreach($checklistSection['items'][$language]??$checklistSection['items']['en'] as $requiredDocument):?>
+								<li><?=h($requiredDocument)?></li>
+							<?php endforeach;?>
+						</ol>
+					</section>
+				<?php endforeach;?>
+			</div>
+			<?php if($hasDownloadPanel):?>
+			<aside class="service-download-card" aria-label="<?=h($pageCopy[$language][is_array($downloadDocuments)?'downloads_aria':'download_aria'])?>">
 				<span class="service-pdf-badge" aria-hidden="true">PDF</span>
-				<h3><?=h($pageCopy[$language]['download_title'])?></h3>
-				<p><?=h($pageCopy[$language]['download_description'])?></p>
-				<?php if($pdfAvailable):?>
-					<a class="primary-btn service-download-button" href="<?=h(BASE_URL.'/'.$pdfPath)?>" download="<?=h($service['pdf_download_name'])?>">
-						<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 16v4h14v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-						<?=h($pageCopy[$language]['download'])?>
-					</a>
+				<?php if(is_array($downloadDocuments)):?>
+					<h3><?=h($pageCopy[$language]['downloads_title'])?></h3>
+					<p><?=h($pageCopy[$language]['downloads_description'])?></p>
+					<div class="service-download-list">
+						<?php foreach($downloadDocuments as $downloadDocument):?>
+							<?php if(is_file(__DIR__.'/'.$downloadDocument['file_path'])):?>
+								<a class="primary-btn service-download-button" href="<?=h(BASE_URL.'/'.$downloadDocument['file_path'])?>" download="<?=h($downloadDocument['download_name'])?>">
+									<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 16v4h14v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+									<?=h($downloadDocument['title'][$language]??$downloadDocument['title']['en'])?>
+								</a>
+							<?php else:?>
+								<p class="notice danger" role="alert"><?=h($pageCopy[$language]['pdf_unavailable'])?></p>
+							<?php endif;?>
+						<?php endforeach;?>
+					</div>
 				<?php else:?>
-					<p class="notice danger" role="alert"><?=h($pageCopy[$language]['pdf_unavailable'])?></p>
+					<h3><?=h($pageCopy[$language]['download_title'])?></h3>
+					<p><?=h($pageCopy[$language]['download_description'])?></p>
+					<?php if($pdfAvailable):?>
+						<a class="primary-btn service-download-button" href="<?=h(BASE_URL.'/'.$pdfPath)?>" download="<?=h($service['pdf_download_name'])?>">
+							<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 16v4h14v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+							<?=h($pageCopy[$language]['download'])?>
+						</a>
+					<?php else:?>
+						<p class="notice danger" role="alert"><?=h($pageCopy[$language]['pdf_unavailable'])?></p>
+					<?php endif;?>
 				<?php endif;?>
 			</aside>
+			<?php endif;?>
 		</div>
 	</article>
 </div>

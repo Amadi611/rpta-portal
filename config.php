@@ -133,6 +133,8 @@ function home_document_records($language = null){
 }
 function home_document_url(array $document){
     if(($document['seed_key']??'')==='home_guide_01') return BASE_URL.'/service-details.php?service=bus-transfer';
+    if(($document['seed_key']??'')==='home_guide_03') return BASE_URL.'/service-details.php?service=conductor-licenses';
+    if(($document['seed_key']??'')==='home_guide_06') return BASE_URL.'/service-details.php?service=omni-letters';
     $filePath=$document['file_path']??'';
     return is_string($filePath)&&$filePath!==''?BASE_URL.'/'.$filePath:'';
 }
