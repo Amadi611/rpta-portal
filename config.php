@@ -124,12 +124,17 @@ function home_document_records($language = null){
     global $conn;
     $language = is_string($language) && in_array($language, ['en', 'si', 'ta'], true) ? $language : lang();
     $labelColumn = 'label_'.$language;
-    $result = $conn->query("SELECT id, `$labelColumn` AS label, file_path FROM home_documents WHERE active=1 ORDER BY sort_order,id");
+    $result = $conn->query("SELECT id, `$labelColumn` AS label, file_path, seed_key FROM home_documents WHERE active=1 ORDER BY sort_order,id");
     if (!$result) {
         error_log('Could not load home page documents: '.$conn->error);
         return false;
     }
     return $result->fetch_all(MYSQLI_ASSOC);
+}
+function home_document_url(array $document){
+    if(($document['seed_key']??'')==='home_guide_01') return BASE_URL.'/service-details.php?service=bus-transfer';
+    $filePath=$document['file_path']??'';
+    return is_string($filePath)&&$filePath!==''?BASE_URL.'/'.$filePath:'';
 }
 function lang_url($language){
     $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
