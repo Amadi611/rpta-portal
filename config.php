@@ -560,10 +560,12 @@ if($findDoc && $markDocSeed && $insertDoc){
 $homeDocumentDefaults=require __DIR__.'/includes/application_documents.php';
 $homeDocumentInsert=$conn->prepare('INSERT IGNORE INTO home_documents(label_en,label_si,label_ta,file_name,file_path,active,sort_order,seed_key) VALUES(?,?,?,?,?,1,?,?)');
 $homeDocumentAttachFile=$conn->prepare("UPDATE home_documents SET file_name=?,file_path=? WHERE seed_key=? AND (file_path IS NULL OR file_path='')");
+$homeDocumentRenameTransfer=$conn->prepare('UPDATE home_documents SET label_en=IF(label_en=?, ?, label_en),label_si=IF(label_si IN(?,?), ?, label_si),label_ta=IF(label_ta=?, ?, label_ta) WHERE seed_key=?');
 if(!$homeDocumentInsert){
     error_log('Could not prepare home page document seeding: '.$conn->error);
 }else{
     if(!$homeDocumentAttachFile) error_log('Could not prepare home page document file update: '.$conn->error);
+    if(!$homeDocumentRenameTransfer) error_log('Could not prepare home page transfer label update: '.$conn->error);
     $englishHomeDocuments=$homeDocumentDefaults['en']['documents']??[];
     foreach($englishHomeDocuments as $index=>$englishDocument){
         $sinhalaDocument=$homeDocumentDefaults['si']['documents'][$index]??null;
@@ -586,6 +588,12 @@ if(!$homeDocumentInsert){
         if($seedKey==='home_guide_04' && $filePath!==null && $homeDocumentAttachFile){
             if(!$homeDocumentAttachFile->bind_param('sss',$fileName,$filePath,$seedKey)||!$homeDocumentAttachFile->execute()){
                 error_log('Could not attach file to home page document '.$seedKey.': '.$homeDocumentAttachFile->error);
+            }
+        }
+        if($seedKey==='home_guide_10' && $homeDocumentRenameTransfer){
+            $oldLabelEn='Bus Transfer';$oldLabelSi='බස් රථ පැවරීම';$previousLabelSi='අවසර පත්‍රය පැවරීම / හිමිකාරිත්වය විධිමත් කිරීම';$oldLabelTa='பஸ் மாற்றம்';
+            if(!$homeDocumentRenameTransfer->bind_param('ssssssss',$oldLabelEn,$labelEn,$oldLabelSi,$previousLabelSi,$labelSi,$oldLabelTa,$labelTa,$seedKey)||!$homeDocumentRenameTransfer->execute()){
+                error_log('Could not update home page transfer label '.$seedKey.': '.$homeDocumentRenameTransfer->error);
             }
         }
     }

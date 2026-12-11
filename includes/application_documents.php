@@ -12,7 +12,7 @@ return [
 			['file'=>null,'label'=>'බස් නැවතුම්පොළ පහසුකම් ලබාගැනීම'],
 			['file'=>'Route_Permit_Extend_Application.pdf','label'=>'බලපත්‍ර දීර්ඝ කිරීම'],
 			['file'=>'new-bus-conductor-license.pdf','label'=>'නව බලපත්‍ර නිකුත් කිරීම'],
-			['file'=>'Route_permit_Transfer_Request_Application.pdf','label'=>'බස් රථ පැවරීම']
+			['file'=>'Route_permit_Transfer_Request_Application.pdf','label'=>'බලපත්‍ර පැවරීම/අයිතිය විදිමත් කිරීම']
 		]
 	],
 	'en'=>[
@@ -27,7 +27,7 @@ return [
 			['file'=>null,'label'=>'Access to bus stand facilities(NTC)'],
 			['file'=>'Route_Permit_Extend_Application.pdf','label'=>'Extension of Permit'],
 			['file'=>'new-bus-conductor-license.pdf','label'=>'Issuance of new licenses'],
-			['file'=>'Route_permit_Transfer_Request_Application.pdf','label'=>'Bus Transfer']
+			['file'=>'Route_permit_Transfer_Request_Application.pdf','label'=>'Transfer of Permit / Formalization of Ownership']
 		]
 	],
 	'ta'=>[
@@ -42,7 +42,7 @@ return [
 			['file'=>null,'label'=>'பேருந்து நிலைய வசதிகளை அணுகுதல்'],
 			['file'=>'Route_Permit_Extend_Application.pdf','label'=>'உரிமங்களை நீட்டித்தல்'],
 			['file'=>'new-bus-conductor-license.pdf','label'=>'புதிய உரிமங்களை வழங்குதல்'],
-			['file'=>'Route_permit_Transfer_Request_Application.pdf','label'=>'பஸ் மாற்றம்']
+			['file'=>'Route_permit_Transfer_Request_Application.pdf','label'=>'அனுமதிப்பத்திரப் பரிமாற்றம் / உரிமையை முறைப்படுத்துதல்']
 		]
 	]
 ];
