@@ -327,7 +327,7 @@ complaintResponsePopup?.addEventListener('close',()=>{
 			<strong><?=h($clientDocumentSection['title'])?></strong>
 			<div class="client-document-link-grid" lang="<?=h(lang())?>">
 				<?php if($clientHomeDocuments===false):?><p class="notice danger" role="alert">Home page documents could not be loaded. Please try again later.</p><?php else:foreach($clientHomeDocuments as $document):?>
-					<?php if(!empty($document['file_path'])):?><a href="<?=h(home_document_url($document))?>" <?=($document['seed_key']??'')==='home_guide_01'?'':'download'?><span class="document-pdf-icon" aria-hidden="true">PDF</span><span><?=h($document['label'])?></span></a><?php else:?><span><span class="document-pdf-icon" aria-hidden="true">INFO</span><span><?=h($document['label'])?></span></span><?php endif;?>
+					<?php if(!empty($document['file_path'])):?><a href="<?=h(home_document_url($document))?>" <?=home_document_service_key($document)===null?'download':''?>><span class="document-pdf-icon" aria-hidden="true">PDF</span><span><?=h($document['label'])?></span></a><?php else:?><span><span class="document-pdf-icon" aria-hidden="true">INFO</span><span><?=h($document['label'])?></span></span><?php endif;?>
 				<?php endforeach;endif;?>
 			</div>
 		</div>

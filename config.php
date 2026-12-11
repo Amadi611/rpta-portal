@@ -131,8 +131,16 @@ function home_document_records($language = null){
     }
     return $result->fetch_all(MYSQLI_ASSOC);
 }
+function home_document_service_key(array $document){
+    $serviceKeys=[
+        'home_guide_01'=>'bus-transfer',
+        'home_guide_09'=>'issue-new-permits'
+    ];
+    return $serviceKeys[$document['seed_key']??'']??null;
+}
 function home_document_url(array $document){
-    if(($document['seed_key']??'')==='home_guide_01') return BASE_URL.'/service-details.php?service=bus-transfer';
+    $serviceKey=home_document_service_key($document);
+    if($serviceKey!==null) return BASE_URL.'/service-details.php?service='.rawurlencode($serviceKey);
     $filePath=$document['file_path']??'';
     return is_string($filePath)&&$filePath!==''?BASE_URL.'/'.$filePath:'';
 }

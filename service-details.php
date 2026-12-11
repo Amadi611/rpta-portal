@@ -21,6 +21,7 @@ if(!is_string($requestedService)||!isset($serviceCatalog[$requestedService])){
 $service=$serviceCatalog[$requestedService];
 $language=lang();
 $serviceTitle=$service['title'][$language];
+$applicationCopy=$service['application'][$language]??$service['application']['en'];
 $pdfPath=$service['pdf_path']??'';
 $pdfAvailable=is_string($pdfPath)&&is_file(__DIR__.'/'.$pdfPath);
 if(!$pdfAvailable) error_log('Service application PDF is missing for '.$requestedService.'.');
@@ -33,9 +34,6 @@ $pageCopy=[
 		'back'=>'Back to services',
 		'eyebrow'=>'SPRPTA CLIENT SERVICE',
 		'subtitle'=>'Application information and supporting documents',
-		'download_title'=>'Official application form',
-		'download_description'=>'Download the SPRPTA bus transfer application to complete and submit.',
-		'download'=>'Download application PDF',
 		'download_aria'=>'Application PDF',
 		'pdf_unavailable'=>'The application PDF is currently unavailable. Please try again later.'
 	],
@@ -43,9 +41,6 @@ $pageCopy=[
 		'back'=>'ආපසු',
 		'eyebrow'=>'SPRPTA සේවාව',
 		'subtitle'=>'අයදුම්පත් තොරතුරු සහ උපකාරක ලේඛන',
-		'download_title'=>'නිල අයදුම්පත්‍රය',
-		'download_description'=>'පුරවා ඉදිරිපත් කිරීම සඳහා SPRPTA බස් රථ මාරු කිරීමේ අයදුම්පත බාගන්න.',
-		'download'=>'අයදුම්පත් PDF බාගන්න',
 		'download_aria'=>'අයදුම්පත් PDF ගොනුව',
 		'pdf_unavailable'=>'අයදුම්පත් PDF ගොනුව දැනට ලබාගත නොහැක. කරුණාකර පසුව නැවත උත්සාහ කරන්න.'
 	],
@@ -53,9 +48,6 @@ $pageCopy=[
 		'back'=>'திரும்ப',
 		'eyebrow'=>'SPRPTA சேவை',
 		'subtitle'=>'விண்ணப்பத் தகவல்கள் மற்றும் ஆதார ஆவணங்கள்',
-		'download_title'=>'அதிகாரப்பூர்வ விண்ணப்பப் படிவம்',
-		'download_description'=>'பூர்த்தி செய்து சமர்ப்பிக்க SPRPTA பேருந்து பரிமாற்ற விண்ணப்பத்தைப் பதிவிறக்கவும்.',
-		'download'=>'விண்ணப்ப PDF பதிவிறக்கவும்',
 		'download_aria'=>'விண்ணப்ப PDF',
 		'pdf_unavailable'=>'விண்ணப்ப PDF தற்போது கிடைக்கவில்லை. மீண்டும் பின்னர் முயற்சிக்கவும்.'
 	]
@@ -89,12 +81,12 @@ $requiredDocuments=$service['required_documents'][$language]??$service['required
 			</section>
 			<aside class="service-download-card" aria-label="<?=h($pageCopy[$language]['download_aria'])?>">
 				<span class="service-pdf-badge" aria-hidden="true">PDF</span>
-				<h3><?=h($pageCopy[$language]['download_title'])?></h3>
-				<p><?=h($pageCopy[$language]['download_description'])?></p>
+				<h3><?=h($applicationCopy['title'])?></h3>
+				<p><?=h($applicationCopy['description'])?></p>
 				<?php if($pdfAvailable):?>
 					<a class="primary-btn service-download-button" href="<?=h(BASE_URL.'/'.$pdfPath)?>" download="<?=h($service['pdf_download_name'])?>">
 						<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 16v4h14v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-						<?=h($pageCopy[$language]['download'])?>
+						<?=h($applicationCopy['button'])?>
 					</a>
 				<?php else:?>
 					<p class="notice danger" role="alert"><?=h($pageCopy[$language]['pdf_unavailable'])?></p>
