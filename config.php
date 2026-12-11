@@ -76,6 +76,7 @@ function require_login(){ if(!logged_in()) redirect('login.php'); }
 function is_staff(){ return in_array(role(), ['admin','control_admin','driving_admin','accounts_admin','super_admin','data_entry'], true); }
 function can_manage_accounts(){ return in_array(role(), ['admin','super_admin','data_entry'], true); }
 function can_register_officers(){ return in_array(role(), ['admin','super_admin'], true); }
+function can_manage_home_services(){ return in_array(role(), ['admin','data_entry','super_admin'], true); }
 function can($r){ return role()==='super_admin' || role()===$r; }
 function staff_department(){
     return ['control_admin'=>'control','driving_admin'=>'driving','accounts_admin'=>'accounts'][role()] ?? null;
@@ -124,7 +125,16 @@ function home_document_records($language = null){
     global $conn;
     $language = is_string($language) && in_array($language, ['en', 'si', 'ta'], true) ? $language : lang();
     $labelColumn = 'label_'.$language;
-    $result = $conn->query("SELECT id, `$labelColumn` AS label, file_path, seed_key FROM home_documents WHERE active=1 ORDER BY sort_order,id");
+    $result = $conn->query("SELECT hd.id,hd.`$labelColumn` AS label,
+        CASE WHEN details.home_document_id IS NOT NULL THEN (
+            SELECT files.file_path FROM home_service_files files
+            WHERE files.home_document_id=hd.id AND files.active=1
+            ORDER BY files.sort_order,files.id LIMIT 1
+        ) ELSE hd.file_path END AS file_path,
+        hd.seed_key,IF(details.home_document_id IS NULL,0,1) AS has_details
+        FROM home_documents hd
+        LEFT JOIN home_service_details details ON details.home_document_id=hd.id
+        WHERE hd.active=1 ORDER BY hd.sort_order,hd.id");
     if (!$result) {
         error_log('Could not load home page documents: '.$conn->error);
         return false;
@@ -134,18 +144,28 @@ function home_document_records($language = null){
 function home_document_service_key(array $document){
     $serviceKeys=[
         'home_guide_01'=>'bus-transfer',
+        'home_guide_02'=>'exercising-entitlements',
         'home_guide_03'=>'conductor-licenses',
+        'home_guide_04'=>'conductor-training',
         'home_guide_06'=>'omni-letters',
+        'home_guide_07'=>'bus-stop-facilities',
         'home_guide_08'=>'license-extension',
-        'home_guide_09'=>'issue-new-permits'
+        'home_guide_09'=>'issue-new-permits',
+        'home_guide_10'=>'permit-transfer'
     ];
     return $serviceKeys[$document['seed_key']??'']??null;
 }
 function home_document_url(array $document){
+    if(!empty($document['has_details'])&&(int)($document['id']??0)>0){
+        return BASE_URL.'/service-details.php?service_id='.(int)$document['id'];
+    }
     $serviceKey=home_document_service_key($document);
     if($serviceKey!==null) return BASE_URL.'/service-details.php?service='.rawurlencode($serviceKey);
     $filePath=$document['file_path']??'';
     return is_string($filePath)&&$filePath!==''?BASE_URL.'/'.$filePath:'';
+}
+function home_document_has_service_detail(array $document){
+    return !empty($document['has_details'])||home_document_service_key($document)!==null;
 }
 function lang_url($language){
     $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
@@ -179,6 +199,62 @@ $tables = [
 "CREATE TABLE IF NOT EXISTS faqs(id INT AUTO_INCREMENT PRIMARY KEY,intent VARCHAR(100) NOT NULL,question TEXT NOT NULL,answer TEXT NOT NULL,language ENUM('en','si') NOT NULL,active TINYINT(1) DEFAULT 1,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB"
 ];
 foreach($tables as $sql) $conn->query($sql);
+$homeServiceSchemas=[
+    "CREATE TABLE IF NOT EXISTS home_service_details(
+        home_document_id INT PRIMARY KEY,
+        heading_en VARCHAR(255) NOT NULL DEFAULT '',
+        heading_si VARCHAR(255) NOT NULL DEFAULT '',
+        heading_ta VARCHAR(255) NOT NULL DEFAULT '',
+        content_en LONGTEXT NULL,
+        content_si LONGTEXT NULL,
+        content_ta LONGTEXT NULL,
+        note_en TEXT NULL,
+        note_si TEXT NULL,
+        note_ta TEXT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        CONSTRAINT fk_home_service_details_document FOREIGN KEY(home_document_id) REFERENCES home_documents(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+    "CREATE TABLE IF NOT EXISTS home_service_files(
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        home_document_id INT NOT NULL,
+        title_en VARCHAR(200) NOT NULL,
+        title_si VARCHAR(200) NOT NULL,
+        title_ta VARCHAR(200) NOT NULL,
+        file_name VARCHAR(255) NOT NULL,
+        file_path VARCHAR(255) NOT NULL,
+        sort_order INT NOT NULL DEFAULT 0,
+        active TINYINT(1) NOT NULL DEFAULT 1,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_home_service_files_document(home_document_id,active,sort_order),
+        UNIQUE KEY uq_home_service_document_path(home_document_id,file_path(191)),
+        CONSTRAINT fk_home_service_files_document FOREIGN KEY(home_document_id) REFERENCES home_documents(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+];
+foreach($homeServiceSchemas as $homeServiceSchema){
+    if(!$conn->query($homeServiceSchema)){
+        error_log('Could not create home service content schema: '.$conn->error);
+        http_response_code(503);
+        die('Home service content is temporarily unavailable.');
+    }
+}
+$homeServiceFilePathIndex=$conn->query("SHOW INDEX FROM home_service_files WHERE Key_name='uq_home_service_document_path'");
+if(!$homeServiceFilePathIndex){
+    error_log('Could not inspect home service PDF index: '.$conn->error);
+    http_response_code(503);
+    die('Home service downloads are temporarily unavailable.');
+}elseif($homeServiceFilePathIndex->num_rows===0){
+    if(!$conn->query('DELETE older FROM home_service_files older JOIN home_service_files newer ON older.home_document_id=newer.home_document_id AND older.file_path=newer.file_path AND older.id>newer.id')){
+        error_log('Could not consolidate duplicate seeded home service PDFs: '.$conn->error);
+        http_response_code(503);
+        die('Home service downloads are temporarily unavailable.');
+    }
+    if(!$conn->query('ALTER TABLE home_service_files ADD UNIQUE KEY uq_home_service_document_path(home_document_id,file_path(191))')){
+        error_log('Could not add home service PDF uniqueness index: '.$conn->error);
+        http_response_code(503);
+        die('Home service downloads are temporarily unavailable.');
+    }
+}
 
 $faqSeedError=null;
 $faqRows=$conn->query('SELECT id FROM faqs LIMIT 1');
@@ -564,11 +640,17 @@ $homeDocumentDefaults=require __DIR__.'/includes/application_documents.php';
 $homeDocumentInsert=$conn->prepare('INSERT IGNORE INTO home_documents(label_en,label_si,label_ta,file_name,file_path,active,sort_order,seed_key) VALUES(?,?,?,?,?,1,?,?)');
 $homeDocumentAttachFile=$conn->prepare("UPDATE home_documents SET file_name=?,file_path=? WHERE seed_key=? AND (file_path IS NULL OR file_path='')");
 $homeDocumentRenameTransfer=$conn->prepare('UPDATE home_documents SET label_en=IF(label_en=?, ?, label_en),label_si=IF(label_si IN(?,?), ?, label_si),label_ta=IF(label_ta=?, ?, label_ta) WHERE seed_key=?');
+$homeDocumentRenameEntitlement=$conn->prepare('UPDATE home_documents SET label_en=IF(label_en=?, ?, label_en),label_si=IF(label_si=?, ?, label_si),label_ta=IF(label_ta=?, ?, label_ta) WHERE seed_key=?');
+$homeDocumentReplaceEntitlementFile=$conn->prepare("UPDATE home_documents SET file_name=?,file_path=? WHERE seed_key=? AND (file_path IS NULL OR file_path='' OR file_path='documents/permit-amendment-owner-deceased.pdf')");
+$homeDocumentRenameBusStop=$conn->prepare('UPDATE home_documents SET label_en=IF(label_en=?, ?, label_en),label_si=IF(label_si=?, ?, label_si),label_ta=IF(label_ta=?, ?, label_ta) WHERE seed_key=?');
 if(!$homeDocumentInsert){
     error_log('Could not prepare home page document seeding: '.$conn->error);
 }else{
     if(!$homeDocumentAttachFile) error_log('Could not prepare home page document file update: '.$conn->error);
     if(!$homeDocumentRenameTransfer) error_log('Could not prepare home page transfer label update: '.$conn->error);
+    if(!$homeDocumentRenameEntitlement) error_log('Could not prepare home page entitlement label update: '.$conn->error);
+    if(!$homeDocumentReplaceEntitlementFile) error_log('Could not prepare home page entitlement file update: '.$conn->error);
+    if(!$homeDocumentRenameBusStop) error_log('Could not prepare home page bus stop label update: '.$conn->error);
     $englishHomeDocuments=$homeDocumentDefaults['en']['documents']??[];
     foreach($englishHomeDocuments as $index=>$englishDocument){
         $sinhalaDocument=$homeDocumentDefaults['si']['documents'][$index]??null;
@@ -597,6 +679,127 @@ if(!$homeDocumentInsert){
             $oldLabelEn='Bus Transfer';$oldLabelSi='බස් රථ පැවරීම';$previousLabelSi='අවසර පත්‍රය පැවරීම / හිමිකාරිත්වය විධිමත් කිරීම';$oldLabelTa='பஸ் மாற்றம்';
             if(!$homeDocumentRenameTransfer->bind_param('ssssssss',$oldLabelEn,$labelEn,$oldLabelSi,$previousLabelSi,$labelSi,$oldLabelTa,$labelTa,$seedKey)||!$homeDocumentRenameTransfer->execute()){
                 error_log('Could not update home page transfer label '.$seedKey.': '.$homeDocumentRenameTransfer->error);
+            }
+        }
+        if($seedKey==='home_guide_02' && $homeDocumentRenameEntitlement){
+            $oldLabelEn='Exercise of ownership rights';$oldLabelSi='හිමිකම් ක්‍රියාත්මක කිරීම';$oldLabelTa='உரிமை உரிமைகளைப் பயன்படுத்துதல்';
+            if(!$homeDocumentRenameEntitlement->bind_param('sssssss',$oldLabelEn,$labelEn,$oldLabelSi,$labelSi,$oldLabelTa,$labelTa,$seedKey)||!$homeDocumentRenameEntitlement->execute()){
+                error_log('Could not update home page entitlement label '.$seedKey.': '.$homeDocumentRenameEntitlement->error);
+            }
+        }
+        if($seedKey==='home_guide_02' && $filePath!==null && $homeDocumentReplaceEntitlementFile){
+            if(!$homeDocumentReplaceEntitlementFile->bind_param('sss',$fileName,$filePath,$seedKey)||!$homeDocumentReplaceEntitlementFile->execute()){
+                error_log('Could not update home page entitlement file '.$seedKey.': '.$homeDocumentReplaceEntitlementFile->error);
+            }
+        }
+        if($seedKey==='home_guide_07' && $homeDocumentRenameBusStop){
+            $oldLabelEn='Access to bus stand facilities(NTC)';$oldLabelSi='බස් නැවතුම්පොළ පහසුකම් ලබාගැනීම';$oldLabelTa='பேருந்து நிலைய வசதிகளை அணுகுதல்';
+            if(!$homeDocumentRenameBusStop->bind_param('sssssss',$oldLabelEn,$labelEn,$oldLabelSi,$labelSi,$oldLabelTa,$labelTa,$seedKey)||!$homeDocumentRenameBusStop->execute()){
+                error_log('Could not update home page bus stop label '.$seedKey.': '.$homeDocumentRenameBusStop->error);
+            }
+        }
+    }
+}
+$homeServiceCatalog=require __DIR__.'/includes/service_details.php';
+$homeServiceFindDocument=$conn->prepare('SELECT id FROM home_documents WHERE seed_key=? LIMIT 1');
+$homeServiceInsertDetails=$conn->prepare('INSERT IGNORE INTO home_service_details(home_document_id,heading_en,heading_si,heading_ta,content_en,content_si,content_ta,note_en,note_si,note_ta) VALUES(?,?,?,?,?,?,?,?,?,?)');
+$homeServiceInsertFile=$conn->prepare('INSERT IGNORE INTO home_service_files(home_document_id,title_en,title_si,title_ta,file_name,file_path,sort_order,active) VALUES(?,?,?,?,?,?,?,1)');
+if(!$homeServiceFindDocument||!$homeServiceInsertDetails||!$homeServiceInsertFile){
+    error_log('Could not prepare home service default migration: '.$conn->error);
+}else{
+    $genericHeadings=['en'=>'Service information','si'=>'සේවා තොරතුරු','ta'=>'சேவைத் தகவல்'];
+    $genericSectionHeadings=['en'=>'Requirements and information','si'=>'අවශ්‍යතා සහ තොරතුරු','ta'=>'தேவைகள் மற்றும் தகவல்'];
+    for($homeServiceOrder=1;$homeServiceOrder<=10;$homeServiceOrder++){
+        $homeServiceSeedKey='home_guide_'.str_pad((string)$homeServiceOrder,2,'0',STR_PAD_LEFT);
+        $homeServiceSlug=home_document_service_key(['seed_key'=>$homeServiceSeedKey]);
+        if($homeServiceSlug===null||!isset($homeServiceCatalog[$homeServiceSlug])) continue;
+        $homeServiceEntry=$homeServiceCatalog[$homeServiceSlug];
+        $homeServiceFindDocument->bind_param('s',$homeServiceSeedKey);
+        if(!$homeServiceFindDocument->execute()){
+            error_log('Could not find home service '.$homeServiceSeedKey.': '.$homeServiceFindDocument->error);
+            continue;
+        }
+        $homeServiceDocument=$homeServiceFindDocument->get_result()->fetch_assoc();
+        if(!$homeServiceDocument) continue;
+        $homeServiceDocumentId=(int)$homeServiceDocument['id'];
+        $homeServiceHeadings=[];
+        $homeServiceContents=[];
+        $homeServiceNotes=[];
+        foreach(['en','si','ta'] as $homeServiceLanguage){
+            $homeServiceHeadings[$homeServiceLanguage]=$homeServiceEntry['checklist_title'][$homeServiceLanguage]??$genericHeadings[$homeServiceLanguage];
+            $homeServiceNotes[$homeServiceLanguage]=$homeServiceEntry['checklist_note'][$homeServiceLanguage]??'';
+            if(isset($homeServiceEntry['checklist_sections'])){
+                $homeServiceLines=[];
+                foreach($homeServiceEntry['checklist_sections'] as $homeServiceSectionIndex=>$homeServiceSection){
+                    $sectionTitle=$homeServiceSection['title'][$homeServiceLanguage]??'';
+                    if($sectionTitle!=='') $homeServiceLines[]=$sectionTitle.':';
+                    foreach($homeServiceSection['items'][$homeServiceLanguage]??[] as $homeServiceItem){
+                        $homeServiceLines[]='- '.$homeServiceItem;
+                    }
+                    if($homeServiceSectionIndex<count($homeServiceEntry['checklist_sections'])-1) $homeServiceLines[]='';
+                }
+                $homeServiceContents[$homeServiceLanguage]=trim(implode("\n",$homeServiceLines));
+                $homeServiceHeadings[$homeServiceLanguage]=$genericSectionHeadings[$homeServiceLanguage];
+            }else{
+                $homeServiceItems=$homeServiceEntry['required_documents'][$homeServiceLanguage]??[];
+                $homeServiceContents[$homeServiceLanguage]=is_array($homeServiceItems)?implode("\n",$homeServiceItems):'';
+            }
+        }
+        $homeServiceInsertDetails->bind_param(
+            'isssssssss',
+            $homeServiceDocumentId,
+            $homeServiceHeadings['en'],
+            $homeServiceHeadings['si'],
+            $homeServiceHeadings['ta'],
+            $homeServiceContents['en'],
+            $homeServiceContents['si'],
+            $homeServiceContents['ta'],
+            $homeServiceNotes['en'],
+            $homeServiceNotes['si'],
+            $homeServiceNotes['ta']
+        );
+        if(!$homeServiceInsertDetails->execute()){
+            error_log('Could not seed home service details '.$homeServiceSeedKey.': '.$homeServiceInsertDetails->error);
+            continue;
+        }
+        $homeServiceFiles=$homeServiceEntry['download_documents']??[];
+        if(!is_array($homeServiceFiles)&&!empty($homeServiceEntry['pdf_path'])) $homeServiceFiles=[];
+        if(empty($homeServiceFiles)&&!empty($homeServiceEntry['pdf_path'])){
+            $homeServiceApplication=$homeServiceEntry['application']??[];
+            $homeServiceFiles=[[
+                'title'=>[
+                    'en'=>$homeServiceApplication['en']['title']??$homeServiceEntry['title']['en'],
+                    'si'=>$homeServiceApplication['si']['title']??$homeServiceEntry['title']['si'],
+                    'ta'=>$homeServiceApplication['ta']['title']??$homeServiceEntry['title']['ta']
+                ],
+                'file_path'=>$homeServiceEntry['pdf_path'],
+                'download_name'=>$homeServiceEntry['pdf_download_name']??basename($homeServiceEntry['pdf_path'])
+            ]];
+        }
+        foreach($homeServiceFiles as $homeServiceFileOrder=>$homeServiceFile){
+            $homeServiceFilePath=$homeServiceFile['file_path']??'';
+            if(!is_string($homeServiceFilePath)||$homeServiceFilePath===''||!is_file(__DIR__.'/'.$homeServiceFilePath)){
+                error_log('Could not seed missing home service PDF for '.$homeServiceSeedKey.': '.$homeServiceFilePath);
+                continue;
+            }
+            $homeServiceFileTitles=[];
+            foreach(['en','si','ta'] as $homeServiceLanguage){
+                $homeServiceFileTitles[$homeServiceLanguage]=$homeServiceFile['title'][$homeServiceLanguage]??$homeServiceEntry['title'][$homeServiceLanguage];
+            }
+            $homeServiceFileName=basename($homeServiceFile['download_name']??$homeServiceFilePath);
+            $homeServiceFileSortOrder=$homeServiceFileOrder+1;
+            $homeServiceInsertFile->bind_param(
+                'isssssi',
+                $homeServiceDocumentId,
+                $homeServiceFileTitles['en'],
+                $homeServiceFileTitles['si'],
+                $homeServiceFileTitles['ta'],
+                $homeServiceFileName,
+                $homeServiceFilePath,
+                $homeServiceFileSortOrder
+            );
+            if(!$homeServiceInsertFile->execute()){
+                error_log('Could not seed home service PDF '.$homeServiceFilePath.': '.$homeServiceInsertFile->error);
             }
         }
     }

@@ -1,8 +1,74 @@
 <?php
 require_once __DIR__.'/config.php';
 $serviceCatalog=require __DIR__.'/includes/service_details.php';
-$requestedService=$_GET['service']??'';
-if(!is_string($requestedService)||!isset($serviceCatalog[$requestedService])){
+$service=null;
+$requestedServiceId=$_GET['service_id']??null;
+if($requestedServiceId!==null&&is_string($requestedServiceId)&&ctype_digit($requestedServiceId)&&(int)$requestedServiceId>0){
+	$serviceLookup=$conn->prepare('SELECT d.id,d.label_en,d.label_si,d.label_ta,s.heading_en,s.heading_si,s.heading_ta,s.content_en,s.content_si,s.content_ta,s.note_en,s.note_si,s.note_ta FROM home_documents d JOIN home_service_details s ON s.home_document_id=d.id WHERE d.id=? AND d.active=1 LIMIT 1');
+	if(!$serviceLookup){
+		error_log('Could not prepare home service lookup: '.$conn->error);
+		http_response_code(503);
+		die('Service information is temporarily unavailable.');
+	}
+	$serviceLookup->bind_param('i',$requestedServiceId);
+	if(!$serviceLookup->execute()){
+		error_log('Could not load home service details: '.$serviceLookup->error);
+		http_response_code(503);
+		die('Service information is temporarily unavailable.');
+	}
+	$serviceRecord=$serviceLookup->get_result()->fetch_assoc();
+	if($serviceRecord){
+		$serviceFileLookup=$conn->prepare('SELECT title_en,title_si,title_ta,file_name,file_path FROM home_service_files WHERE home_document_id=? AND active=1 ORDER BY sort_order,id');
+		if(!$serviceFileLookup){
+			error_log('Could not prepare home service file lookup: '.$conn->error);
+			http_response_code(503);
+			die('Service downloads are temporarily unavailable.');
+		}
+		$serviceRecordId=(int)$serviceRecord['id'];
+		$serviceFileLookup->bind_param('i',$serviceRecordId);
+		if(!$serviceFileLookup->execute()){
+			error_log('Could not load home service files: '.$serviceFileLookup->error);
+			http_response_code(503);
+			die('Service downloads are temporarily unavailable.');
+		}
+		$serviceFiles=$serviceFileLookup->get_result()->fetch_all(MYSQLI_ASSOC);
+		$service=[
+			'title'=>['en'=>$serviceRecord['label_en'],'si'=>$serviceRecord['label_si'],'ta'=>$serviceRecord['label_ta']],
+			'checklist_title'=>['en'=>$serviceRecord['heading_en'],'si'=>$serviceRecord['heading_si'],'ta'=>$serviceRecord['heading_ta']],
+			'content'=>['en'=>$serviceRecord['content_en']??'','si'=>$serviceRecord['content_si']??'','ta'=>$serviceRecord['content_ta']??''],
+			'checklist_note'=>['en'=>$serviceRecord['note_en']??'','si'=>$serviceRecord['note_si']??'','ta'=>$serviceRecord['note_ta']??''],
+			'download_documents'=>array_map(static function($file){
+				return [
+					'title'=>['en'=>$file['title_en'],'si'=>$file['title_si'],'ta'=>$file['title_ta']],
+					'file_path'=>$file['file_path'],
+					'download_name'=>$file['file_name']
+				];
+			},$serviceFiles),
+			'downloads_title'=>[
+				'en'=>'Download forms and documents',
+				'si'=>'අයදුම්පත්‍ර සහ ලේඛන බාගන්න',
+				'ta'=>'விண்ணப்பங்கள் மற்றும் ஆவணங்களைப் பதிவிறக்கவும்'
+			],
+			'downloads_description'=>[
+				'en'=>'Download the forms and supporting documents for this service.',
+				'si'=>'මෙම සේවාවට අදාළ අයදුම්පත්‍ර සහ උපකාරක ලේඛන බාගන්න.',
+				'ta'=>'இந்தச் சேவைக்கான விண்ணப்பங்கள் மற்றும் ஆதார ஆவணங்களைப் பதிவிறக்கவும்.'
+			],
+			'downloads_aria'=>[
+				'en'=>'Service forms and document PDFs',
+				'si'=>'සේවා අයදුම්පත්‍ර සහ ලේඛන PDF ගොනු',
+				'ta'=>'சேவை விண்ணப்பங்கள் மற்றும் ஆவண PDFகள்'
+			],
+			'no_downloads'=>count($serviceFiles)===0
+		];
+	}
+}elseif($requestedServiceId!==null){
+	$service=null;
+}else{
+	$requestedService=$_GET['service']??'';
+	if(is_string($requestedService)&&isset($serviceCatalog[$requestedService])) $service=$serviceCatalog[$requestedService];
+}
+if(!is_array($service)){
 	http_response_code(404);
 	$title='Service not found';
 	$pageStyles=['assets/service-details.css'];
@@ -18,7 +84,7 @@ if(!is_string($requestedService)||!isset($serviceCatalog[$requestedService])){
 	include __DIR__.'/includes/footer.php';
 	exit;
 }
-$service=$serviceCatalog[$requestedService];
+$serviceLogKey=is_string($requestedService??null)?$requestedService:'home_service_'.(int)$requestedServiceId;
 $language=lang();
 $serviceTitle=$service['title'][$language];
 $downloadDocuments=$service['download_documents']??null;
@@ -26,11 +92,11 @@ $applicationCopy=$service['application'][$language]??$service['application']['en
 $pdfPath=$service['pdf_path']??'';
 $pdfAvailable=is_string($pdfPath)&&is_file(__DIR__.'/'.$pdfPath);
 $hasDownloadPanel=empty($service['no_downloads']);
-if($hasDownloadPanel&&!$pdfAvailable&&!is_array($downloadDocuments)) error_log('Service application PDF is missing for '.$requestedService.'.');
+if($hasDownloadPanel&&!$pdfAvailable&&!is_array($downloadDocuments)) error_log('Service application PDF is missing for '.$serviceLogKey.'.');
 if(is_array($downloadDocuments)){
 	foreach($downloadDocuments as $downloadDocument){
 		if(!is_file(__DIR__.'/'.$downloadDocument['file_path'])){
-			error_log('Service application PDF is missing for '.$requestedService.': '.$downloadDocument['file_path']);
+			error_log('Service application PDF is missing for '.$serviceLogKey.': '.$downloadDocument['file_path']);
 		}
 	}
 }
@@ -82,7 +148,8 @@ $pageCopy=[
 $checklistSections=$service['checklist_sections']??[
 	[
 		'title'=>$service['checklist_title'],
-		'items'=>$service['required_documents']
+		'items'=>$service['required_documents']??['en'=>[],'si'=>[],'ta'=>[]],
+		'note'=>$service['checklist_note']??null
 	]
 ];
 ?>
@@ -117,20 +184,27 @@ $checklistSections=$service['checklist_sections']??[
 								<p class="notice danger" role="alert"><?=h($pageCopy[$language]['pdf_unavailable'])?></p>
 							<?php endif;?>
 						<?php endif;?>
-						<ol>
-							<?php foreach($checklistSection['items'][$language]??$checklistSection['items']['en'] as $requiredDocument):?>
-								<li><?=h($requiredDocument)?></li>
-							<?php endforeach;?>
-						</ol>
+						<?php if(isset($service['content'])):?>
+							<div class="service-checklist-copy"><?=nl2br(h($service['content'][$language]??''))?></div>
+						<?php else:?>
+							<ol>
+								<?php foreach($checklistSection['items'][$language]??$checklistSection['items']['en'] as $requiredDocument):?>
+									<li><?=h($requiredDocument)?></li>
+								<?php endforeach;?>
+							</ol>
+						<?php endif;?>
+						<?php if(isset($checklistSection['note'])&&trim((string)($checklistSection['note'][$language]??''))!==''):?>
+							<p class="service-checklist-note" role="note"><?=h($checklistSection['note'][$language]??$checklistSection['note']['en'])?></p>
+						<?php endif;?>
 					</section>
 				<?php endforeach;?>
 			</div>
 			<?php if($hasDownloadPanel):?>
-			<aside class="service-download-card" aria-label="<?=h($pageCopy[$language][is_array($downloadDocuments)?'downloads_aria':'download_aria'])?>">
+			<aside class="service-download-card" aria-label="<?=h(is_array($downloadDocuments)?($service['downloads_aria'][$language]??$pageCopy[$language]['downloads_aria']):$pageCopy[$language]['download_aria'])?>">
 				<span class="service-pdf-badge" aria-hidden="true">PDF</span>
 				<?php if(is_array($downloadDocuments)):?>
-					<h3><?=h($pageCopy[$language]['downloads_title'])?></h3>
-					<p><?=h($pageCopy[$language]['downloads_description'])?></p>
+					<h3><?=h($service['downloads_title'][$language]??$pageCopy[$language]['downloads_title'])?></h3>
+					<p><?=h($service['downloads_description'][$language]??$pageCopy[$language]['downloads_description'])?></p>
 					<div class="service-download-list">
 						<?php foreach($downloadDocuments as $downloadDocument):?>
 							<?php if(is_file(__DIR__.'/'.$downloadDocument['file_path'])):?>

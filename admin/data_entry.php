@@ -2,91 +2,35 @@
 require_once __DIR__.'/../config.php'; require_login();
 $tab=$_GET['tab']??'services';
 $canManageOperationalData=in_array(role(),['data_entry','super_admin'],true);
-$canManageDocuments=in_array(role(),['admin','data_entry','super_admin'],true);
-$canManageHomeDocuments=in_array(role(),['data_entry','super_admin'],true);
-$homeDocumentLabelCopy=[
- 'en'=>['en'=>'English label','si'=>'Sinhala label','ta'=>'Tamil label'],
- 'si'=>['en'=>'ඉංග්‍රීසි ලේබලය','si'=>'සිංහල ලේබලය','ta'=>'දෙමළ ලේබලය'],
- 'ta'=>['en'=>'ஆங்கில லேபிள்','si'=>'சிங்கள லேபிள்','ta'=>'தமிழ் லேபிள்']
-][lang()];
-if(!in_array($tab,['services','faqs','home_documents','documents'],true)) $tab='services';
-if(!$canManageOperationalData && !(($canManageDocuments && $tab==='documents') || ($canManageHomeDocuments && $tab==='home_documents'))) redirect('dashboard.php');
+if(in_array($tab,['home_documents','documents'],true)) redirect('admin/home_services.php');
+if(!in_array($tab,['services','faqs'],true)) $tab='services';
+if(!$canManageOperationalData) redirect('dashboard.php');
 $msg='';$err='';
 function go_tab($t){header('Location: data_entry.php?tab='.urlencode($t));exit;}
-function data_entry_save_uploaded_pdf($fieldName){
- $upload=$_FILES[$fieldName]??null;
- if(!$upload || $upload['error']===UPLOAD_ERR_NO_FILE) return null;
- if($upload['error']!==UPLOAD_ERR_OK || $upload['size']>10485760 || strtolower(pathinfo($upload['name'],PATHINFO_EXTENSION))!=='pdf') throw new RuntimeException('document upload');
- $fileInfo=new finfo(FILEINFO_MIME_TYPE);
- if($fileInfo->file($upload['tmp_name'])!=='application/pdf') throw new RuntimeException('document type');
- $directory=realpath(__DIR__.'/../documents');
- if($directory===false) throw new RuntimeException('document directory');
- $fileName='document_'.bin2hex(random_bytes(8)).'.pdf';
- if(!move_uploaded_file($upload['tmp_name'],$directory.DIRECTORY_SEPARATOR.$fileName)) throw new RuntimeException('document move');
- return ['file_name'=>$fileName,'file_path'=>'documents/'.$fileName];
-}
 if($_SERVER['REQUEST_METHOD']==='POST'){
  $entity=$_POST['entity']??'';$op=$_POST['op']??'save';$id=(int)($_POST['id']??0);
  try{
-  if($entity==='documents'){
-    if(!$canManageDocuments || $tab!=='documents') throw new RuntimeException('document access');
-    $titleEn=trim($_POST['title_en']??'');$titleSi=trim($_POST['title_si']??'');$active=isset($_POST['active'])?1:0;
-    if($titleEn==='' || $titleSi==='') throw new RuntimeException('document title');
-    $uploadedFile=data_entry_save_uploaded_pdf('document_file');
-    $newFileName=$uploadedFile['file_name']??null;$newFilePath=$uploadedFile['file_path']??null;
-    if($id){
-      if($newFileName!==null){$s=$conn->prepare('UPDATE documents SET title_en=?,title_si=?,file_name=?,file_path=?,active=? WHERE id=?');$s->bind_param('ssssii',$titleEn,$titleSi,$newFileName,$newFilePath,$active,$id);}
-      else{$s=$conn->prepare('UPDATE documents SET title_en=?,title_si=?,active=? WHERE id=?');$s->bind_param('ssii',$titleEn,$titleSi,$active,$id);}
-    }else{
-      if($newFileName===null) throw new RuntimeException('document file required');
-      $s=$conn->prepare('INSERT INTO documents(title_en,title_si,file_name,file_path,active) VALUES(?,?,?,?,?)');
-      $s->bind_param('ssssi',$titleEn,$titleSi,$newFileName,$newFilePath,$active);
-    }
-    if(!$s || !$s->execute()) throw new RuntimeException('document save');$msg='Document saved.';$tab='documents';
-  }
-  elseif($entity==='home_documents'){
-    if(!$canManageHomeDocuments || $tab!=='home_documents') throw new RuntimeException('home document access');
-    $labelEn=trim($_POST['label_en']??'');$labelSi=trim($_POST['label_si']??'');$labelTa=trim($_POST['label_ta']??'');
-    $active=isset($_POST['active'])?1:0;$sortOrder=max(0,(int)($_POST['sort_order']??0));
-    if($labelEn==='' || $labelSi==='' || $labelTa==='') throw new RuntimeException('home document labels');
-    $uploadedFile=data_entry_save_uploaded_pdf('document_file');
-    $newFileName=$uploadedFile['file_name']??null;$newFilePath=$uploadedFile['file_path']??null;
-    if($id){
-      if($newFileName!==null){$s=$conn->prepare('UPDATE home_documents SET label_en=?,label_si=?,label_ta=?,file_name=?,file_path=?,active=?,sort_order=? WHERE id=?');$s->bind_param('sssssiii',$labelEn,$labelSi,$labelTa,$newFileName,$newFilePath,$active,$sortOrder,$id);}
-      else{$s=$conn->prepare('UPDATE home_documents SET label_en=?,label_si=?,label_ta=?,active=?,sort_order=? WHERE id=?');$s->bind_param('sssiii',$labelEn,$labelSi,$labelTa,$active,$sortOrder,$id);}
-    }else{
-      $s=$conn->prepare('INSERT INTO home_documents(label_en,label_si,label_ta,file_name,file_path,active,sort_order) VALUES(?,?,?,?,?,?,?)');
-      $s->bind_param('sssssii',$labelEn,$labelSi,$labelTa,$newFileName,$newFilePath,$active,$sortOrder);
-    }
-    if(!$s || !$s->execute()) throw new RuntimeException('home document save');$msg='Home page document saved.';$tab='home_documents';
-  }
-  elseif($entity==='services'){ $en=trim($_POST['name_en']??'');$si=trim($_POST['name_si']??'');$cat=trim($_POST['category']??'');if($id){$s=$conn->prepare('UPDATE services SET name_en=?,name_si=?,category=? WHERE id=?');$s->bind_param('sssi',$en,$si,$cat,$id);}else{$s=$conn->prepare('INSERT INTO services(name_en,name_si,category) VALUES(?,?,?)');$s->bind_param('sss',$en,$si,$cat);}if(!$s || !$s->execute()) throw new RuntimeException('service');$msg='Service saved.';$tab='services';}
+  if($entity==='services'){ $en=trim($_POST['name_en']??'');$si=trim($_POST['name_si']??'');$cat=trim($_POST['category']??'');if($id){$s=$conn->prepare('UPDATE services SET name_en=?,name_si=?,category=? WHERE id=?');$s->bind_param('sssi',$en,$si,$cat,$id);}else{$s=$conn->prepare('INSERT INTO services(name_en,name_si,category) VALUES(?,?,?)');$s->bind_param('sss',$en,$si,$cat);}if(!$s || !$s->execute()) throw new RuntimeException('service');$msg='Service saved.';$tab='services';}
   elseif($entity==='vehicles'){ $type=trim($_POST['vehicle_type']??'');$reg=trim($_POST['registration_no']??'');$opn=trim($_POST['operator_name']??'');$route=trim($_POST['route']??'');if($id){$s=$conn->prepare('UPDATE vehicles SET vehicle_type=?,registration_no=?,operator_name=?,route=? WHERE id=?');$s->bind_param('ssssi',$type,$reg,$opn,$route,$id);}else{$s=$conn->prepare('INSERT INTO vehicles(vehicle_type,registration_no,operator_name,route) VALUES(?,?,?,?)');$s->bind_param('ssss',$type,$reg,$opn,$route);}if(!$s || !$s->execute()) throw new RuntimeException('vehicle');$msg='Vehicle saved.';$tab='vehicles';}
   elseif($entity==='stands'){ $name=trim($_POST['name']??'');$district=trim($_POST['district']??'');$address=trim($_POST['address']??'');if($id){$s=$conn->prepare('UPDATE bus_stands SET name=?,district=?,address=? WHERE id=?');$s->bind_param('sssi',$name,$district,$address,$id);}else{$s=$conn->prepare('INSERT INTO bus_stands(name,district,address) VALUES(?,?,?)');$s->bind_param('sss',$name,$district,$address);}if(!$s || !$s->execute()) throw new RuntimeException('stand');$msg='Bus stand saved.';$tab='stands';}
   elseif($entity==='faqs'){ $intent=trim($_POST['intent']??'');$q=trim($_POST['question']??'');$a=trim($_POST['answer']??'');$language=$_POST['language']??'en';if($id){$s=$conn->prepare('UPDATE faqs SET intent=?,question=?,answer=?,language=? WHERE id=?');$s->bind_param('ssssi',$intent,$q,$a,$language,$id);}else{$s=$conn->prepare('INSERT INTO faqs(intent,question,answer,language) VALUES(?,?,?,?)');$s->bind_param('ssss',$intent,$q,$a,$language);}if(!$s || !$s->execute()) throw new RuntimeException('faq');$msg='FAQ saved.';$tab='faqs';}
   elseif($entity==='delete'){
     $type=$_POST['type']??'';
-    if($type==='documents' && $canManageDocuments && $tab==='documents'){$s=$conn->prepare('UPDATE documents SET active=0 WHERE id=?');$s->bind_param('i',$id);if(!$s || !$s->execute()) throw new RuntimeException('document disable');$msg='Document removed from the client list.';$tab='documents';}
-    elseif($type==='home_documents' && $canManageHomeDocuments && $tab==='home_documents'){$s=$conn->prepare('UPDATE home_documents SET active=0 WHERE id=?');$s->bind_param('i',$id);if(!$s || !$s->execute()) throw new RuntimeException('home document disable');$msg='Home page document removed.';$tab='home_documents';}
-    else{$map=['services'=>'services','vehicles'=>'vehicles','stands'=>'bus_stands','faqs'=>'faqs'];if(isset($map[$type])){$s=$conn->prepare('DELETE FROM '.$map[$type].' WHERE id=?');$s->bind_param('i',$id);if(!$s || !$s->execute()) throw new RuntimeException('delete');$msg='Record deleted.';$tab=$type;}}
+    $map=['services'=>'services','vehicles'=>'vehicles','stands'=>'bus_stands','faqs'=>'faqs'];if(isset($map[$type])){$s=$conn->prepare('DELETE FROM '.$map[$type].' WHERE id=?');$s->bind_param('i',$id);if(!$s || !$s->execute()) throw new RuntimeException('delete');$msg='Record deleted.';$tab=$type;}
   }
  }catch(Throwable $e){error_log('Data entry operation failed: '.$e->getMessage());$err='Could not save this record. Please check the fields and try again.';}
 }
-$editId=(int)($_GET['edit']??0);$editRow=null;if($editId){$table=$tab==='services'?'services':($tab==='vehicles'?'vehicles':($tab==='stands'?'bus_stands':($tab==='documents'?'documents':($tab==='home_documents'?'home_documents':'faqs'))));$q=$conn->prepare('SELECT * FROM '.$table.' WHERE id=?'); if($q){$q->bind_param('i',$editId);$q->execute();$editRow=$q->get_result()->fetch_assoc();}}
-$pageStyles=['assets/data-entry.css'];$pageBodyClass=in_array($tab,['documents','home_documents'],true)?'data-entry-documents':($tab==='faqs'?'data-entry-faqs':($tab==='services'?'data-entry-services':($tab==='stands'?'data-entry-stands':'')));$title='Data Entry Management';include '../includes/header.php';
+$editId=(int)($_GET['edit']??0);$editRow=null;if($editId){$table=$tab==='services'?'services':($tab==='vehicles'?'vehicles':($tab==='stands'?'bus_stands':'faqs'));$q=$conn->prepare('SELECT * FROM '.$table.' WHERE id=?'); if($q){$q->bind_param('i',$editId);$q->execute();$editRow=$q->get_result()->fetch_assoc();}}
+$pageStyles=['assets/data-entry.css'];$pageBodyClass=$tab==='faqs'?'data-entry-faqs':($tab==='services'?'data-entry-services':($tab==='stands'?'data-entry-stands':''));$title='Data Entry Management';include '../includes/header.php';
 ?>
 <div class="page"><div class="section-title"><div><span class="badge">DATA ENTRY</span><h2>Data Entry Management / දත්ත කළමනාකරණය</h2><p class="muted">Enter, edit and delete operational data.</p></div><a class="secondary-btn" href="../dashboard.php">← Dashboard</a></div>
 <?php if($msg):?><div class="notice success"><?=h($msg)?></div><?php endif;?><?php if($err):?><div class="notice danger"><?=h($err)?></div><?php endif;?>
-<div class="tabs"><?php if($canManageOperationalData):?><a class="<?= $tab==='services'?'active':''?>" href="?tab=services">Services</a><a class="<?= $tab==='faqs'?'active':''?>" href="?tab=faqs">FAQ / AI</a><?php endif;?><?php if($canManageHomeDocuments):?><a class="<?= $tab==='home_documents'?'active':''?>" href="?tab=home_documents">Home Page Documents</a><?php endif;?><a class="<?= $tab==='documents'?'active':''?>" href="?tab=documents">Documents Section</a></div>
+<div class="tabs"><a class="<?= $tab==='services'?'active':''?>" href="?tab=services">Services</a><a class="<?= $tab==='faqs'?'active':''?>" href="?tab=faqs">FAQ / AI</a></div>
 <script>
 document.addEventListener('submit', (event) => {
 	const form = event.target;
 	if (!(form instanceof HTMLFormElement) || !form.matches('.crud-grid .table td:last-child form.inline-form')) return;
-	const type = form.querySelector('input[name="type"]')?.value;
-	const message = type === 'documents' || type === 'home_documents'
-		? 'Remove this document from the client list?'
-		: 'Delete this record? This action cannot be undone.';
-	if (!window.confirm(message)) event.preventDefault();
+	if (!window.confirm('Delete this record? This action cannot be undone.')) event.preventDefault();
 });
 </script>
 <?php if($tab==='services'):?><div class="crud-grid"><div class="form-card"><h3><?= $editRow?"Edit Service":"Add Service" ?></h3><form method="post"><input type="hidden" name="entity" value="services"><input type="hidden" name="id" value="<?= (int)($editRow["id"]??0) ?>"><label>English name</label><input name="name_en" value="<?=h($editRow["name_en"]??"")?>" required><label>Sinhala name</label><input name="name_si" value="<?=h($editRow["name_si"]??"")?>" required><label>Category</label><input name="category" value="<?=h($editRow["category"]??"")?>" required><button class="primary-btn">Save Service</button></form></div><div class="table-wrap"><table class="table"><tr><th>ID</th><th>English</th><th>Sinhala</th><th>Category</th><th>Action</th></tr><?php $rs=$conn->query('SELECT * FROM services ORDER BY id DESC');while($x=$rs->fetch_assoc()):?><tr><td><?=$x['id']?></td><td><?=h($x['name_en'])?></td><td><?=h($x['name_si'])?></td><td><?=h($x['category'])?></td><td><a class="table-link" href="?tab=services&edit=<?=$x['id']?>">Edit</a> <form class="inline-form" method="post"><input type="hidden" name="entity" value="delete"><input type="hidden" name="type" value="services"><input type="hidden" name="id" value="<?=$x['id']?>"><button class="link-danger">Delete</button></form></td></tr><?php endwhile;?></table></div></div>

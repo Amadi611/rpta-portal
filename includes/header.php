@@ -16,7 +16,6 @@ $headerCopy=[
 		'help'=>'උදවු සහ මඟපෙන්වීම',
 		'contact'=>'අප අමතන්න',
 		'dashboard'=>'පාලක පුවරුව',
-		'documents'=>'ලේඛන',
 		'token'=>'ටෝකනයක් ලබාගන්න'
 	],
 	'en'=>[
@@ -33,7 +32,6 @@ $headerCopy=[
 		'help'=>'Help & Guidance',
 		'contact'=>'Contact Us',
 		'dashboard'=>'Dashboard',
-		'documents'=>'Documents',
 		'token'=>'Get Token'
 	],
 	'ta'=>[
@@ -50,7 +48,6 @@ $headerCopy=[
 		'help'=>'உதவி மற்றும் வழிகாட்டுதல்',
 		'contact'=>'எங்களைத் தொடர்புகொள்ள',
 		'dashboard'=>'கட்டுப்பாட்டுப் பலகை',
-		'documents'=>'ஆவணங்கள்',
 		'token'=>'டோக்கன் பெறுக'
 	]
 ];
@@ -114,7 +111,6 @@ $useSoftTheme=!in_array($currentPage,['index.php','login.php'],true);
 			<a href="<?=BASE_URL?>/contact.php"><?=h($copy['contact'])?></a>
 			<?php if(logged_in()):?>
 				<a href="<?=BASE_URL?>/dashboard.php"><?=h($copy['dashboard'])?></a>
-				<a href="<?=BASE_URL?>/documents.php"><?=h($copy['documents'])?></a>
 				<?php if(role()==='passenger'):?><a href="<?=BASE_URL?>/token.php"><?=h($copy['token'])?></a><?php endif;?>
 			<?php endif;?>
 		</nav>

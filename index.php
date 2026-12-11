@@ -34,8 +34,8 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
           </div>
           <div class="home-document-link-grid" lang="<?=h(lang())?>">
             <?php if($homeDocumentRecords===false):?><p class="notice danger" role="alert">Home page documents could not be loaded. Please try again later.</p><?php else:foreach($homeDocumentRecords as $document):?>
-              <?php if(!empty($document['file_path'])||home_document_service_key($document)!==null):?>
-                <a class="home-button home-button-primary home-document-button" href="<?=h(home_document_url($document))?>" <?=home_document_service_key($document)===null?'target="_blank" rel="noopener noreferrer"':''?>><span class="document-pdf-icon" aria-hidden="true"><?=!empty($document['file_path'])?'PDF':'INFO'?></span><span><?=h($document['label'])?></span></a>
+              <?php if(!empty($document['file_path'])||home_document_has_service_detail($document)):?>
+                <a class="home-button home-button-primary home-document-button" href="<?=h(home_document_url($document))?>" <?=home_document_has_service_detail($document)?'':'target="_blank" rel="noopener noreferrer"'?>><span class="document-pdf-icon" aria-hidden="true"><?=!empty($document['file_path'])?'PDF':'INFO'?></span><span><?=h($document['label'])?></span></a>
               <?php else:?>
                 <span class="home-button home-button-primary home-document-button" aria-disabled="true"><span class="document-pdf-icon" aria-hidden="true">INFO</span><span><?=h($document['label'])?></span></span>
               <?php endif;?>
@@ -129,9 +129,9 @@ $serviceHref=role()==='passenger'?'token.php':(logged_in()?'dashboard.php':'logi
             <span class="home-help-link-copy"><strong>Register or sign in</strong><small>Choose registration or sign in to your account.</small></span>
             <span class="home-help-link-arrow" aria-hidden="true">→</span>
           </a>
-          <a class="home-help-link" href="<?=BASE_URL?>/documents.php">
+          <a class="home-help-link" href="<?=BASE_URL?>/index.php#services">
             <span class="home-help-link-icon" aria-hidden="true">02</span>
-            <span class="home-help-link-copy"><strong>Documents and forms</strong><small>Find and download available portal documents.</small></span>
+            <span class="home-help-link-copy"><strong>Browse our services</strong><small>View service information and application forms.</small></span>
             <span class="home-help-link-arrow" aria-hidden="true">→</span>
           </a>
           <a class="home-help-link" href="<?=BASE_URL?>/contact.php">
