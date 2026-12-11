@@ -131,10 +131,18 @@ function home_document_records($language = null){
     }
     return $result->fetch_all(MYSQLI_ASSOC);
 }
+function home_document_service_key(array $document){
+    $serviceKeys=[
+        'home_guide_01'=>'bus-transfer',
+        'home_guide_03'=>'conductor-licenses',
+        'home_guide_06'=>'omni-letters',
+        'home_guide_09'=>'issue-new-permits'
+    ];
+    return $serviceKeys[$document['seed_key']??'']??null;
+}
 function home_document_url(array $document){
-    if(($document['seed_key']??'')==='home_guide_01') return BASE_URL.'/service-details.php?service=bus-transfer';
-    if(($document['seed_key']??'')==='home_guide_03') return BASE_URL.'/service-details.php?service=conductor-licenses';
-    if(($document['seed_key']??'')==='home_guide_06') return BASE_URL.'/service-details.php?service=omni-letters';
+    $serviceKey=home_document_service_key($document);
+    if($serviceKey!==null) return BASE_URL.'/service-details.php?service='.rawurlencode($serviceKey);
     $filePath=$document['file_path']??'';
     return is_string($filePath)&&$filePath!==''?BASE_URL.'/'.$filePath:'';
 }
@@ -553,9 +561,11 @@ if($findDoc && $markDocSeed && $insertDoc){
 }
 $homeDocumentDefaults=require __DIR__.'/includes/application_documents.php';
 $homeDocumentInsert=$conn->prepare('INSERT IGNORE INTO home_documents(label_en,label_si,label_ta,file_name,file_path,active,sort_order,seed_key) VALUES(?,?,?,?,?,1,?,?)');
+$homeDocumentAttachFile=$conn->prepare("UPDATE home_documents SET file_name=?,file_path=? WHERE seed_key=? AND (file_path IS NULL OR file_path='')");
 if(!$homeDocumentInsert){
     error_log('Could not prepare home page document seeding: '.$conn->error);
 }else{
+    if(!$homeDocumentAttachFile) error_log('Could not prepare home page document file update: '.$conn->error);
     $englishHomeDocuments=$homeDocumentDefaults['en']['documents']??[];
     foreach($englishHomeDocuments as $index=>$englishDocument){
         $sinhalaDocument=$homeDocumentDefaults['si']['documents'][$index]??null;
@@ -574,6 +584,11 @@ if(!$homeDocumentInsert){
         $homeDocumentInsert->bind_param('sssssis',$labelEn,$labelSi,$labelTa,$fileName,$filePath,$sortOrder,$seedKey);
         if(!$homeDocumentInsert->execute()){
             error_log('Could not seed home page document '.$seedKey.': '.$homeDocumentInsert->error);
+        }
+        if($seedKey==='home_guide_04' && $filePath!==null && $homeDocumentAttachFile){
+            if(!$homeDocumentAttachFile->bind_param('sss',$fileName,$filePath,$seedKey)||!$homeDocumentAttachFile->execute()){
+                error_log('Could not attach file to home page document '.$seedKey.': '.$homeDocumentAttachFile->error);
+            }
         }
     }
 }
