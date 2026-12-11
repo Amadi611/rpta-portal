@@ -136,6 +136,7 @@ function home_document_service_key(array $document){
         'home_guide_01'=>'bus-transfer',
         'home_guide_03'=>'conductor-licenses',
         'home_guide_06'=>'omni-letters',
+        'home_guide_08'=>'license-extension',
         'home_guide_09'=>'issue-new-permits'
     ];
     return $serviceKeys[$document['seed_key']??'']??null;

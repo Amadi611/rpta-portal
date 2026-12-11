@@ -56,6 +56,38 @@ return [
 		'pdf_path'=>'documents/SPRPTA-OPR-FO-01-Bus-Transfer-Application.pdf',
 		'pdf_download_name'=>'SPRPTA-OPR-FO-01-Bus-Transfer-Application.pdf'
 	],
+	'license-extension'=>[
+		'title'=>[
+			'en'=>'License Extension',
+			'si'=>'බලපත්‍ර දීර්ඝ කිරීම',
+			'ta'=>'உரிம நீட்டிப்பு'
+		],
+		'checklist_title'=>[
+			'en'=>'Other documents required for a license extension:',
+			'si'=>'බලපත්‍රයක් දීර්ඝ කිරීම සඳහා අවශ්‍ය අනෙකුත් ලේඛන:',
+			'ta'=>'உரிமத்தை நீட்டிக்கத் தேவையான பிற ஆவணங்கள்:'
+		],
+		'required_documents'=>$transferRequirements,
+		'application'=>[
+			'en'=>[
+				'title'=>'License Extension Application',
+				'description'=>'Download the application to extend a passenger service permit.',
+				'button'=>'Application for License Extension'
+			],
+			'si'=>[
+				'title'=>'අවසර පත්‍රය දීර්ඝ කිරීමේ අයදුම්පත',
+				'description'=>'මගී සේවා අවසර පත්‍රය දීර්ඝ කිරීම සඳහා මෙම අයදුම්පත භාවිතා කරන්න.',
+				'button'=>'බලපත්‍ර දීර්ඝ කිරීමේ අයදුම්පත'
+			],
+			'ta'=>[
+				'title'=>'உரிம நீட்டிப்பு விண்ணப்பம்',
+				'description'=>'பயணிகள் சேவை அனுமதிப்பத்திரத்தை நீட்டிக்க இந்த விண்ணப்பத்தைப் பயன்படுத்தவும்.',
+				'button'=>'உரிம நீட்டிப்பு விண்ணப்பம்'
+			]
+		],
+		'pdf_path'=>'documents/Route_Permit_Extend_Application.pdf',
+		'pdf_download_name'=>'Route_Permit_Extend_Application.pdf'
+	],
 	'conductor-licenses'=>[
 		'title'=>[
 			'en'=>'Conductor Licenses',
