@@ -10,6 +10,7 @@ $error='';
 
 class HomeServiceTranslationException extends RuntimeException{}
 
+
 function home_services_translation_has_valid_script($language,$sourceText,$translatedText){
 	$allowedCharacterPatterns=[
 		'en'=>'/^[\x{0009}-\x{000D}\x{0020}-\x{024F}\p{N}\p{P}\p{Z}\p{S}\p{M}]*$/u',
