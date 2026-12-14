@@ -94,7 +94,7 @@
 	margin: 6px 0 4px;
 }
 
-.data-entry-documents .crud-grid > .form-card input:not([type="checkbox"]) {
+.data-entry-documents .crud-grid > .form-card input:not([type="checkbox"]):not(.home-service-pdf-input) {
 	padding: 8px 11px;
 	font-size: 14px;
 }
@@ -106,6 +106,55 @@
 .data-entry-documents .crud-grid > .form-card .primary-btn {
 	margin-top: 8px;
 	padding: 9px 16px;
+}
+
+.home-service-pdf-picker {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+	margin: 8px 0;
+}
+
+.home-service-initial-pdf {
+	margin: 18px 0;
+	padding: 14px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: #fff;
+}
+
+.home-service-initial-pdf summary {
+	color: var(--maroon2);
+	font-weight: 800;
+	cursor: pointer;
+}
+
+.home-service-initial-pdf > p {
+	margin: 10px 0;
+}
+
+.home-service-pdf-input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.home-service-pdf-button {
+	display: inline-flex;
+	align-items: center;
+	cursor: pointer;
+}
+
+.home-service-pdf-input:focus-visible + .home-service-pdf-button {
+	outline: 3px solid #8daed2;
+	outline-offset: 2px;
 }
 
 .data-entry-documents .crud-grid .table td:last-child .table-link,

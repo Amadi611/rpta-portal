@@ -82,7 +82,7 @@ function staff_department(){
     return ['control_admin'=>'control','driving_admin'=>'driving','accounts_admin'=>'accounts'][role()] ?? null;
 }
 function department_label($department){
-    return ['control'=>'Admin','accounts'=>'Finance','driving'=>'Operation'][$department] ?? (string)$department;
+    return ['control'=>'Admin','accounts'=>'Finance','driving'=>'Operation','other'=>'Other'][$department] ?? (string)$department;
 }
 function department_tasks(){
     return [
@@ -111,6 +111,12 @@ function department_tasks(){
             ['Fines','දඩ මුදල්'],
             ['Revenue','ආදායම්'],
             ['Payment receipts','ගෙවීම් ලදුපත්']
+        ],
+        'other'=>[
+            ['Accessing Google Maps','Google Maps වෙත පිවිසීම'],
+            ['General information request','සාමාන්‍ය තොරතුරු ඉල්ලීම'],
+            ['Document and form inquiry','ලේඛන සහ පෝරම පිළිබඳ විමසීම'],
+            ['Other organization service','ආයතනයේ වෙනත් සේවාවක්']
         ]
     ];
 }
@@ -194,11 +200,21 @@ $tables = [
 "CREATE TABLE IF NOT EXISTS complaints(id INT AUTO_INCREMENT PRIMARY KEY,user_id INT NULL,category VARCHAR(80) NOT NULL,bus_number VARCHAR(40) NULL,route VARCHAR(160) NULL,service_date DATE NULL,service_time TIME NULL,location VARCHAR(200) NULL,contact_phone VARCHAR(30) NOT NULL,contact_email VARCHAR(120) NULL,description TEXT NOT NULL,response TEXT NULL,responded_at DATETIME NULL,response_seen_at DATETIME NULL,status ENUM('received','reviewing','resolved') NOT NULL DEFAULT 'received',created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,KEY idx_complaints_user_responded(user_id,responded_at)) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS tokens(id INT AUTO_INCREMENT PRIMARY KEY,token_no VARCHAR(40) UNIQUE NOT NULL,user_id INT NULL,full_name VARCHAR(120) NOT NULL,nic VARCHAR(30) NOT NULL,phone VARCHAR(30) NOT NULL,email VARCHAR(120) NULL,address VARCHAR(255) NULL,district VARCHAR(80) NULL,bus_number VARCHAR(40) NULL,route VARCHAR(160) NULL,vehicle_type VARCHAR(80) NULL,vehicle_no VARCHAR(40) NULL,bus_stand VARCHAR(160) NULL,service_type VARCHAR(160) NOT NULL,department VARCHAR(40) NULL,preferred_date DATE NOT NULL,preferred_time VARCHAR(20) NOT NULL,purpose VARCHAR(255) NULL,additional_details TEXT NULL,status ENUM('pending','issued','completed','cancelled') DEFAULT 'pending',status_comment TEXT NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS documents(id INT AUTO_INCREMENT PRIMARY KEY,title_en VARCHAR(200) NOT NULL,title_si VARCHAR(200) NOT NULL,file_name VARCHAR(255) NOT NULL,file_path VARCHAR(255) NOT NULL,active TINYINT(1) DEFAULT 1,seed_key VARCHAR(60) NULL,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,UNIQUE KEY uq_documents_seed_key(seed_key)) ENGINE=InnoDB",
-"CREATE TABLE IF NOT EXISTS home_documents(id INT AUTO_INCREMENT PRIMARY KEY,label_en VARCHAR(200) NOT NULL,label_si VARCHAR(200) NOT NULL,label_ta VARCHAR(200) NOT NULL,file_name VARCHAR(255) NULL,file_path VARCHAR(255) NULL,active TINYINT(1) NOT NULL DEFAULT 1,sort_order INT NOT NULL DEFAULT 0,seed_key VARCHAR(60) NULL UNIQUE,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
+"CREATE TABLE IF NOT EXISTS home_documents(id INT AUTO_INCREMENT PRIMARY KEY,label_en VARCHAR(200) NOT NULL,label_si VARCHAR(200) NOT NULL,label_ta VARCHAR(200) NOT NULL,file_name VARCHAR(255) NULL,file_path VARCHAR(255) NULL,active TINYINT(1) NOT NULL DEFAULT 1,allow_pdf_add TINYINT(1) NOT NULL DEFAULT 1,sort_order INT NOT NULL DEFAULT 0,seed_key VARCHAR(60) NULL UNIQUE,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS events(id INT AUTO_INCREMENT PRIMARY KEY,title VARCHAR(180) NOT NULL,description TEXT NULL,event_date DATE NULL,image_path VARCHAR(255) NOT NULL,active TINYINT(1) NOT NULL DEFAULT 1,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB",
 "CREATE TABLE IF NOT EXISTS faqs(id INT AUTO_INCREMENT PRIMARY KEY,intent VARCHAR(100) NOT NULL,question TEXT NOT NULL,answer TEXT NOT NULL,language ENUM('en','si') NOT NULL,active TINYINT(1) DEFAULT 1,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB"
 ];
 foreach($tables as $sql) $conn->query($sql);
+$homeDocumentPdfAddColumn=$conn->query("SHOW COLUMNS FROM home_documents LIKE 'allow_pdf_add'");
+if(!$homeDocumentPdfAddColumn){
+    error_log('Could not inspect home document PDF settings: '.$conn->error);
+    http_response_code(503);
+    die('Home service settings are temporarily unavailable.');
+}elseif($homeDocumentPdfAddColumn->num_rows===0&&!$conn->query('ALTER TABLE home_documents ADD COLUMN allow_pdf_add TINYINT(1) NOT NULL DEFAULT 1 AFTER active')){
+    error_log('Could not add home document PDF settings: '.$conn->error);
+    http_response_code(503);
+    die('Home service settings are temporarily unavailable.');
+}
 $homeServiceSchemas=[
     "CREATE TABLE IF NOT EXISTS home_service_details(
         home_document_id INT PRIMARY KEY,

@@ -27,7 +27,17 @@ ollama pull qwen2.5:1.5b
 
 ඊට පස්සේ `local_ai_config.php` එකේ model එකත් ඒ නමට වෙනස් කරන්න.
 
-## 3. Ollama run කරන්න
+## 3. Home/Client පරිවර්තන model එක download කරන්න
+
+Home සහ Client සේවා එකතු කිරීමේදී තෝරාගත් භාෂාවෙන් අනෙක් භාෂා දෙකට පරිවර්තනය කිරීම සඳහා:
+
+```bat
+ollama pull translategemma:4b
+```
+
+මෙම model එක Sinhala සහ Tamil ඇතුළු භාෂා සඳහා භාවිතා වේ. සේවා/PDF සුරැකීමේදී පරිවර්තනය අසාර්ථක හෝ වලංගු නොවේ නම්, දත්ත සුරැකෙන්නේ නැත; දෝෂ පණිවිඩය පෙන්වයි.
+
+## 4. Ollama run කරන්න
 
 CMD:
 
@@ -37,7 +47,7 @@ ollama run qwen2.5:3b
 
 මෙය run වෙන අතරතුර website එකේ chatbot එක භාවිතා කරන්න.
 
-## 4. XAMPP
+## 5. XAMPP
 
 Apache + MySQL Start කරන්න.
 
@@ -47,7 +57,7 @@ Website:
 http://localhost/rpta_portal/
 ```
 
-## 5. Local AI test කරන්න
+## 6. Local AI test කරන්න
 
 Browser:
 

@@ -13,7 +13,7 @@ $slotConflictMessage=$slotConflictCopy['message'];
 $profile=null;
 $p=$conn->prepare('SELECT u.full_name,p.* FROM users u LEFT JOIN passenger_profiles p ON p.user_id=u.id WHERE u.id=? LIMIT 1');
 $p->bind_param('i',$uid); $p->execute(); $profile=$p->get_result()->fetch_assoc();
-$departments=['control'=>'Admin Section / පරිපාලන අංශය','driving'=>'Operation Section / මෙහෙයුම් අංශය','accounts'=>'Finance Section / මූල්‍ය අංශය'];
+$departments=['control'=>'Admin Section / පරිපාලන අංශය','driving'=>'Operation Section / මෙහෙයුම් අංශය','accounts'=>'Finance Section / මූල්‍ය අංශය','other'=>'Other / වෙනත්'];
 $taskOptionsByDepartment=department_tasks();
 $selectedDepartment=$profile['department']??'';
 if(!isset($departments[$selectedDepartment])) $selectedDepartment='';

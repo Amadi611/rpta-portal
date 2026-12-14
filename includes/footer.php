@@ -9,7 +9,6 @@
 					<small>SOUTHERN PROVINCE · SRI LANKA</small>
 				</span>
 			</a>
-			<p>Your starting point for road passenger transport services in the Southern Province of Sri Lanka.</p>
 		</div>
 		<nav class="footer-links" aria-label="Quick links">
 			<h2>Quick links</h2>
@@ -33,8 +32,7 @@
 		</nav>
 	</div>
 	<div class="footer-bottom">
-		<span><?=h(APP_NAME_EN)?> · Sri Lanka</span>
-		<span>SPRPTA</span>
+		<span>© SPRPTA Development Team</span>
 	</div>
 </footer>
 <?php

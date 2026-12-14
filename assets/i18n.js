@@ -188,7 +188,6 @@
 		'Our services': ['අපගේ සේවා', 'எங்கள் சேவைகள்'],
 		'Here to help': ['උදව් සඳහා', 'உதவிக்கு'],
 		'General enquiries:': ['සාමාන්‍ය විමසීම්:', 'பொதுவான விசாரணைகள்:'],
-		'Your starting point for road passenger transport services in the Southern Province of Sri Lanka.': ['ශ්‍රී ලංකාවේ දකුණු පළාතේ මාර්ගස්ථ මගී ප්‍රවාහන සේවා සඳහා ඔබේ ආරම්භක ස්ථානය.', 'இலங்கையின் தென் மாகாண வீதிப் பயணிகள் போக்குவரத்துச் சேவைகளுக்கான உங்கள் தொடக்க இடம்.'],
 		'Chat with SPRPTA Assistant': ['SPRPTA සහායක සමඟ කතාබස් කරන්න', 'SPRPTA உதவியாளருடன் உரையாடவும்'],
 		'Quick questions': ['ඉක්මන් ප්‍රශ්න', 'விரைவான கேள்விகள்'],
 		'End chat & feedback': ['කතාබහ අවසන් කර ප්‍රතිචාර දෙන්න', 'உரையாடலை முடித்து கருத்து தெரிவிக்கவும்'],
@@ -532,7 +531,27 @@
 		'Resolved': ['විසඳා ඇත', 'தீர்க்கப்பட்டது'],
 		'In Progress': ['ක්‍රියාත්මකයි', 'செயல்பாட்டில்']
 	};
-	Object.assign(entries, dashboardEntries);
+	Object.assign(entries, dashboardEntries, {
+		'Choose a valid task status.': ['වලංගු කාර්ය තත්ත්වයක් තෝරන්න.', 'சரியான பணி நிலையைத் தேர்ந்தெடுக்கவும்.'],
+		'That username is already in use. Please choose another.': ['එම පරිශීලක නාමය දැනටමත් භාවිතයේ ඇත. වෙනත් එකක් තෝරන්න.', 'இந்தப் பயனர்பெயர் ஏற்கனவே பயன்பாட்டில் உள்ளது. வேறொன்றைத் தேர்ந்தெடுக்கவும்.'],
+		'TOKEN READY': ['ටෝකනය සූදානම්', 'டோக்கன் தயார்'],
+		'ADMIN': ['පරිපාලක', 'நிர்வாகி'],
+		'SUPER ADMIN': ['සුපිරි පරිපාලක', 'சூப்பர் நிர்வாகி'],
+		'Registered Clients': ['ලියාපදිංචි සේවාලාභීන්', 'பதிவுசெய்த வாடிக்கையாளர்கள்'],
+		'Latest token': ['නවතම ටෝකනය', 'சமீபத்திய டோக்கன்'],
+		'Home & Client Services': ['මුල් පිටුව සහ සේවාලාභී සේවා', 'முகப்பு மற்றும் வாடிக்கையாளர் சேவைகள்'],
+		'HOME & CLIENT SERVICES': ['මුල් පිටුව සහ සේවාලාභී සේවා', 'முகப்பு மற்றும் வாடிக்கையாளர் சேவைகள்'],
+		'Official Government Portal': ['නිල රාජ්‍ය ද්වාරය', 'அதிகாரப்பூர்வ அரசாங்கத் தளம்'],
+		'SPRPTA Client Services': ['SPRPTA සේවාලාභී සේවා', 'SPRPTA வாடிக்கையாளர் சேவைகள்'],
+		'Online services, license registration, permits, and passenger transport guidance for the Southern Province.': ['දකුණු පළාතේ මාර්ගගත සේවා, බලපත්‍ර ලියාපදිංචිය, අවසරපත් සහ මගී ප්‍රවාහන මඟපෙන්වීම්.', 'தென் மாகாணத்திற்கான இணையச் சேவைகள், அனுமதிப்பத்திரப் பதிவு, அனுமதிகள் மற்றும் பயணிகள் போக்குவரத்து வழிகாட்டுதல்.'],
+		'Request a service token': ['සේවා ටෝකනයක් ඉල්ලන්න', 'சேவை டோக்கனைக் கோரவும்'],
+		'Choose PDF': ['PDF තෝරන්න', 'PDF-ஐத் தேர்ந்தெடுக்கவும்'],
+		'No PDF selected': ['PDF ගොනුවක් තෝරා නැත', 'PDF கோப்பு தேர்ந்தெடுக்கப்படவில்லை'],
+		'Accessing Google Maps': ['Google Maps වෙත පිවිසීම', 'Google Maps-ஐ அணுகுதல்'],
+		'General information request': ['සාමාන්‍ය තොරතුරු ඉල්ලීම', 'பொதுத் தகவல் கோரிக்கை'],
+		'Document and form inquiry': ['ලේඛන සහ පෝරම පිළිබඳ විමසීම', 'ஆவணங்கள் மற்றும் படிவங்கள் பற்றிய விசாரணை'],
+		'Other organization service': ['ආයතනයේ වෙනත් සේවාවක්', 'நிறுவனத்தின் பிற சேவை']
+	});
 	const normalizedEntries = new Map(
 		Object.entries(entries).map(([key, translation]) => [key.trim().toLocaleLowerCase(), translation])
 	);

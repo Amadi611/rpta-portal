@@ -91,8 +91,8 @@ include 'includes/header.php';
         <fieldset class="survey-group">
             <legend>How was the service? / සේවාව පිළිබඳ ඔබගේ අදහස</legend>
             <div class="rating-options">
-                <?php foreach([4=>'Very good / ඉතා හොඳයි',3=>'Good / හොඳයි',2=>'Fair / සාමාන්‍යයි',1=>'Poor / දුර්වලයි'] as $value=>$label):?>
-                    <label class="rating-option"><input type="radio" name="rating" value="<?=$value?>" <?=$rating===(string)$value?'checked':''?> required><span class="rating-face" aria-hidden="true"><?=['','😞','😕','😊','🤩'][$value]?></span><span><?=h($label)?></span></label>
+                <?php foreach([4=>'Very good / ඉතා හොඳයි',3=>'Good / හොඳයි',2=>'Average / සාමාන්‍යයි',1=>'Poor / දුර්වලයි'] as $value=>$label):?>
+                    <label class="rating-option"><input type="radio" name="rating" value="<?=$value?>" <?=$rating===(string)$value?'checked':''?> required><span class="rating-face" aria-hidden="true"><?=['','😞','😊','🙂','🤩'][$value]?></span><span><?=h($label)?></span></label>
                 <?php endforeach;?>
             </div>
         </fieldset>

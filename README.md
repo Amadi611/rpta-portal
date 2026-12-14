@@ -34,6 +34,7 @@ Run `composer install` in the project directory after a fresh checkout. QR codes
 
 ## Local AI
 Ollama + qwen2.5:3b. See LOCAL_AI_SETUP_SINHALA.md.
+Home and Client service translation uses the local `translategemma:4b` model; the chatbot continues to use `qwen2.5:3b`. Keep Ollama running while saving services or PDF titles. If translation is unavailable or invalid, the change is not saved and the form displays an error.
 
 ## Important upgrade fix
 This version repairs passenger_profiles columns when an older database already exists, preventing the mysqli `bind_param()` fatal error seen during upgrade.
