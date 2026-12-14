@@ -10,6 +10,24 @@ $error='';
 
 class HomeServiceTranslationException extends RuntimeException{}
 
+function home_services_translation_has_valid_script($language,$sourceText,$translatedText){
+	$allowedCharacterPatterns=[
+		'en'=>'/^[\x{0009}-\x{000D}\x{0020}-\x{024F}\p{N}\p{P}\p{Z}\p{S}\p{M}]*$/u',
+		'si'=>'/^[\x{0009}-\x{000D}\x{0020}-\x{024F}\x{0D80}-\x{0DFF}\p{N}\p{P}\p{Z}\p{S}\p{M}]*$/u',
+		'ta'=>'/^[\x{0009}-\x{000D}\x{0020}-\x{024F}\x{0B80}-\x{0BFF}\p{N}\p{P}\p{Z}\p{S}\p{M}]*$/u'
+	];
+	$requiredScriptPatterns=[
+		'en'=>'/[A-Za-z]/u',
+		'si'=>'/[\x{0D80}-\x{0DFF}]/u',
+		'ta'=>'/[\x{0B80}-\x{0BFF}]/u'
+	];
+	if(!isset($allowedCharacterPatterns[$language])) return false;
+	if(preg_match($allowedCharacterPatterns[$language],$translatedText)!==1) return false;
+	$sourceWithoutIdentifiers=preg_replace('~https?://\S+|\b[A-Z][A-Z0-9_-]{1,}\b~u','',$sourceText);
+	if(!is_string($sourceWithoutIdentifiers)) return false;
+	return preg_match('/\p{L}/u',$sourceWithoutIdentifiers)!==1||preg_match($requiredScriptPatterns[$language],$translatedText)===1;
+}
+
 function home_services_translate_fields($sourceLanguage,array $sourceFields){
 	$languageNames=['en'=>'English','si'=>'Sinhala','ta'=>'Tamil'];
 	if(!isset($languageNames[$sourceLanguage])) throw new HomeServiceTranslationException('Automatic translation failed. Review the text and try again.');
@@ -64,7 +82,7 @@ function home_services_translate_fields($sourceLanguage,array $sourceFields){
 		}
 		if($httpStatus<200||$httpStatus>=300){
 			error_log('Home service translation returned HTTP '.$httpStatus.'.');
-			if($httpStatus===404) throw new HomeServiceTranslationException('The local translation model is missing. Run ollama pull translategemma:4b and try again.');
+			if($httpStatus===404) throw new HomeServiceTranslationException('The local translation model is missing. Run ollama pull translategemma:12b and try again.');
 			throw new HomeServiceTranslationException('Automatic translation failed. Review the text and try again.');
 		}
 		$responseData=json_decode($response,true);
@@ -79,7 +97,12 @@ function home_services_translate_fields($sourceLanguage,array $sourceFields){
 				error_log('Home service translation omitted a required translated field.');
 				throw new HomeServiceTranslationException('Automatic translation failed. Review the text and try again.');
 			}
-			$translations[$language][$field]=trim($translatedText);
+			$translatedText=trim($translatedText);
+			if(!home_services_translation_has_valid_script($language,$sourceText,$translatedText)){
+				error_log('Home service translation returned text in an unexpected language script.');
+				throw new HomeServiceTranslationException('Automatic translation returned invalid language text. Check the local translation model and try again.');
+			}
+			$translations[$language][$field]=$translatedText;
 		}
 	}
 	return $translations;
@@ -129,6 +152,8 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 				if(!$serviceLookup->execute()) throw new RuntimeException('Could not verify the selected service.');
 				$existingServiceFields=$serviceLookup->get_result()->fetch_assoc();
 				if(!$existingServiceFields) throw new RuntimeException('Selected service was not found.');
+				$sourceLanguageIndex=array_search($sourceLanguage,['en','si','ta'],true);
+				if($sourceLanguageIndex===false) throw new RuntimeException('Selected interface language is not supported.');
 				$fieldColumns=[
 					'label'=>['label_en','label_si','label_ta'],
 					'heading'=>['heading_en','heading_si','heading_ta'],
@@ -136,7 +161,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 					'note'=>['note_en','note_si','note_ta']
 				];
 				foreach($fieldColumns as $field=>$columns){
-					$needsTranslation=trim((string)($existingServiceFields[$columns[array_search($sourceLanguage,['en','si','ta'],true)]]??''))!==$sourceFields[$field];
+					$needsTranslation=trim((string)($existingServiceFields[$columns[$sourceLanguageIndex]]??''))!==$sourceFields[$field];
 					if(!$needsTranslation&&$sourceFields[$field]!==''){
 						foreach(['en','si','ta'] as $languageIndex=>$language){
 							if($language!==$sourceLanguage&&trim((string)($existingServiceFields[$columns[$languageIndex]]??''))===''){
