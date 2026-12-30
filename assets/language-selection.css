@@ -1,0 +1,178 @@
+.language-selection-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+  padding: 20px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.language-selection-card {
+  background: white;
+  border-radius: 28px;
+  padding: 45px 35px;
+  max-width: 420px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.3);
+}
+
+.logo-section {
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: center;
+}
+
+.sprpta-logo {
+  max-width: 90px;
+  height: auto;
+  border-radius: 50%;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+  background: white;
+  padding: 8px;
+}
+
+.portal-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 30px;
+  line-height: 1.3;
+  letter-spacing: -0.5px;
+}
+
+.language-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.lang-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px 20px;
+  background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+  color: white;
+  text-decoration: none;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+  border: none;
+  cursor: pointer;
+}
+
+.lang-text-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+
+.lang-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(124, 58, 237, 0.45);
+  background: linear-gradient(135deg, #6d28d9 0%, #9333ea 100%);
+}
+
+.lang-btn:active {
+  transform: translateY(0);
+}
+
+.lang-text {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.lang-subtitle {
+  font-size: 12px;
+  opacity: 0.85;
+  font-weight: 400;
+}
+
+.additional-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.additional-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 20px;
+  background: #f3f4f6;
+  color: #374151;
+  text-decoration: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.btn-label-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+
+.additional-btn:hover {
+  background: #e5e7eb;
+  border-color: #8b5cf6;
+  transform: translateY(-1px);
+}
+
+.additional-btn:active {
+  transform: translateY(0);
+}
+
+.btn-label-en {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.btn-label-si,
+.btn-label-ta {
+  display: block;
+  font-size: 11px;
+  opacity: 0.7;
+  margin-top: 1px;
+  font-weight: 400;
+  color: #6b7280;
+}
+
+@media (max-width: 600px) {
+  .language-selection-card {
+    padding: 40px 25px;
+    border-radius: 20px;
+  }
+  
+  .portal-title {
+    font-size: 22px;
+    margin-bottom: 30px;
+  }
+  
+  .lang-btn {
+    padding: 14px 20px;
+    font-size: 16px;
+  }
+  
+  .lang-text {
+    font-size: 17px;
+  }
+  
+  .sprpta-logo {
+    max-width: 80px;
+  }
+}
