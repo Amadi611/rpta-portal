@@ -109,6 +109,10 @@ function home_services_translate_fields($sourceLanguage,array $sourceFields){
 	return $translations;
 }
 
+function home_services_untranslated_fields(array $sourceFields){
+	return ['en'=>$sourceFields,'si'=>$sourceFields,'ta'=>$sourceFields];
+}
+
 function home_services_save_upload($fieldName){
 	$upload=$_FILES[$fieldName]??null;
 	if(!$upload||$upload['error']===UPLOAD_ERR_NO_FILE) return null;
@@ -125,6 +129,7 @@ function home_services_save_upload($fieldName){
 if($_SERVER['REQUEST_METHOD']==='POST'){
 	$uploadedFilePath=null;
 	$transactionOpen=false;
+	$translationFallbackUsed=false;
 	try{
 		$postedToken=$_POST['csrf_token']??'';
 		if(!is_string($postedToken)||!hash_equals($csrfToken,$postedToken)) throw new RuntimeException('Invalid form token.');
@@ -180,7 +185,13 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 				$sourceFields['pdf_title']=trim($pdfTitle);
 				$fieldsToTranslate['pdf_title']=$sourceFields['pdf_title'];
 			}
-			$translatedFields=home_services_translate_fields($sourceLanguage,$fieldsToTranslate);
+			try{
+				$translatedFields=home_services_translate_fields($sourceLanguage,$fieldsToTranslate);
+			}catch(HomeServiceTranslationException $exception){
+				error_log('Home service translation unavailable; using entered text for all languages: '.$exception->getMessage());
+				$translatedFields=home_services_untranslated_fields($fieldsToTranslate);
+				$translationFallbackUsed=true;
+			}
 			$labels=[];$headings=[];$contents=[];$notes=[];
 			foreach(['en','si','ta'] as $language){
 				$labels[$language]=array_key_exists('label',$fieldsToTranslate)?($translatedFields[$language]['label']??''):($existingServiceFields['label_'.$language]??'');
@@ -243,6 +254,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 			if(!$conn->commit()) throw new RuntimeException('Could not commit service update.');
 			$transactionOpen=false;
 			$savedStatus=$uploadedFile!==null?'service_with_pdf':'service';
+			if($translationFallbackUsed) $_SESSION['home_services_translation_fallback']=true;
 			header('Location: home_services.php?edit='.$id.'&saved='.$savedStatus);
 			exit;
 		}
@@ -265,7 +277,13 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 			if($sourceTitle===$existingFile['title_'.$sourceLanguage]){
 				foreach(['en','si','ta'] as $language) $titles[$language]=$existingFile['title_'.$language];
 			}else{
-				$translatedTitles=home_services_translate_fields($sourceLanguage,['title'=>$sourceTitle]);
+				try{
+					$translatedTitles=home_services_translate_fields($sourceLanguage,['title'=>$sourceTitle]);
+				}catch(HomeServiceTranslationException $exception){
+					error_log('Home service PDF title translation unavailable; using entered text for all languages: '.$exception->getMessage());
+					$translatedTitles=home_services_untranslated_fields(['title'=>$sourceTitle]);
+					$translationFallbackUsed=true;
+				}
 				foreach(['en','si','ta'] as $language) $titles[$language]=$translatedTitles[$language]['title'];
 			}
 			$sortOrder=max(0,(int)($_POST['sort_order']??0));
@@ -288,6 +306,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 				}
 				if(!$fileUpdate->execute()) throw new RuntimeException('Could not update PDF details.');
 			}
+			if($translationFallbackUsed) $_SESSION['home_services_translation_fallback']=true;
 			header('Location: home_services.php?edit='.$serviceId.'&saved=file');
 			exit;
 		}
@@ -394,6 +413,11 @@ $savedMessages=[
 	'removed'=>'Service removed from the home page and client dashboard.'
 ];
 $savedMessage=$savedMessages[$_GET['saved']??'']??'';
+$translationFallbackMessage='';
+if(!empty($_SESSION['home_services_translation_fallback'])){
+	unset($_SESSION['home_services_translation_fallback']);
+	$translationFallbackMessage='Saved successfully, but automatic translation was unavailable. The entered text is currently shown in every language.';
+}
 $serviceList=$conn->query('SELECT d.id,d.label_en,d.label_si,d.label_ta,d.active,d.sort_order,(SELECT COUNT(*) FROM home_service_files f WHERE f.home_document_id=d.id AND f.active=1) AS file_count FROM home_documents d ORDER BY d.sort_order,d.id');
 if(!$serviceList){
 	error_log('Could not load home services for management: '.$conn->error);
@@ -408,10 +432,11 @@ include __DIR__.'/../includes/header.php';
 ?>
 <div class="page">
 	<div class="section-title">
-		<div><span class="badge">HOME &amp; CLIENT SERVICES</span><h2>Manage Home Page and Client Dashboard Services</h2><p class="muted">Enter content in the selected interface language. Local AI translates it into the other languages before publishing.</p></div>
+		<div><span class="badge">HOME &amp; CLIENT SERVICES</span><h2>Manage Home Page and Client Dashboard Services</h2><p class="muted">Enter content in the selected interface language. Local AI translates it when available; otherwise the entered text is kept in every language.</p></div>
 		<a class="secondary-btn" href="../dashboard.php">← Dashboard</a>
 	</div>
 	<?php if($savedMessage!==''):?><div class="notice success" role="status"><?=h($savedMessage)?></div><?php endif;?>
+	<?php if($translationFallbackMessage!==''):?><div class="notice info" role="status"><?=h($translationFallbackMessage)?></div><?php endif;?>
 	<?php if($error!==''):?><div class="notice danger" role="alert"><?=h($error)?></div><?php endif;?>
 	<div class="crud-grid">
 		<section class="form-card">
