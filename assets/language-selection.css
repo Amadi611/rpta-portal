@@ -3,19 +3,23 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
-  padding: 20px;
+  background-color: #f2f2f2;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(151, 151, 151, .08) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 70% 65%, rgba(151, 151, 151, .07) 0 1px, transparent 1.5px);
+  background-size: 18px 18px, 23px 23px;
+  padding: 24px;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 .language-selection-card {
-  background: white;
-  border-radius: 28px;
-  padding: 45px 35px;
-  max-width: 420px;
+  background: rgba(255, 255, 255, .96);
+  border-radius: 24px;
+  padding: 54px 38px 48px;
+  max-width: 600px;
   width: 100%;
   text-align: center;
-  box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, .12);
 }
 
 .logo-section {
@@ -25,44 +29,75 @@
 }
 
 .sprpta-logo {
-  max-width: 90px;
+  width: 100%;
+  max-width: 250px;
   height: auto;
-  border-radius: 50%;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
-  background: white;
-  padding: 8px;
+  display: block;
 }
 
 .portal-title {
-  font-size: 24px;
+  font-size: 30px;
   font-weight: 700;
-  color: #111827;
-  margin-bottom: 30px;
+  color: #737373;
+  margin: 28px 0 24px;
   line-height: 1.3;
-  letter-spacing: -0.5px;
+  letter-spacing: -.4px;
+}
+
+.language-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 17px;
+  margin: 0 auto 28px;
+  color: #8d2f75;
+  font-size: 25px;
+  font-weight: 500;
+}
+
+.welcome-divider {
+  width: 3px;
+  height: 34px;
+  background: #8d2f75;
+  opacity: .75;
+}
+
+.language-prompt {
+  margin: 5px 0;
+  color: #696969;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.language-prompt:last-of-type {
+  margin-bottom: 30px;
 }
 
 .language-buttons {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 20px;
+  flex-direction: row;
+  gap: 16px;
+  margin: 0 auto 34px;
+  max-width: 520px;
 }
 
 .lang-btn {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex: 1;
+  min-width: 0;
   gap: 12px;
-  padding: 14px 20px;
-  background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+  padding: 20px 10px;
+  background: #8d2f75;
   color: white;
   text-decoration: none;
-  border-radius: 14px;
-  font-size: 16px;
+  border-radius: 7px;
+  font-size: 22px;
   font-weight: 600;
   transition: all 0.2s ease;
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+  box-shadow: 0 5px 12px rgba(80, 25, 70, .24);
   border: none;
   cursor: pointer;
 }
@@ -76,8 +111,8 @@
 
 .lang-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(124, 58, 237, 0.45);
-  background: linear-gradient(135deg, #6d28d9 0%, #9333ea 100%);
+  box-shadow: 0 7px 16px rgba(80, 25, 70, .32);
+  background: #772565;
 }
 
 .lang-btn:active {
@@ -85,7 +120,7 @@
 }
 
 .lang-text {
-  font-size: 17px;
+  font-size: 22px;
   font-weight: 600;
 }
 
@@ -98,7 +133,9 @@
 .additional-buttons {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  max-width: 520px;
+  margin: 0 auto;
 }
 
 .additional-btn {
@@ -106,15 +143,15 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 12px 20px;
-  background: #f3f4f6;
-  color: #374151;
+  padding: 15px 20px;
+  background: #f1f1f1;
+  color: #5f5f5f;
   text-decoration: none;
-  border-radius: 12px;
-  font-size: 15px;
+  border-radius: 7px;
+  font-size: 17px;
   font-weight: 500;
   transition: all 0.2s ease;
-  border: 2px solid transparent;
+  border: 1px solid #dfdfdf;
   cursor: pointer;
 }
 
@@ -126,8 +163,8 @@
 }
 
 .additional-btn:hover {
-  background: #e5e7eb;
-  border-color: #8b5cf6;
+  background: #e7e7e7;
+  border-color: #8d2f75;
   transform: translateY(-1px);
 }
 
@@ -137,9 +174,9 @@
 
 .btn-label-en {
   display: block;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 500;
-  color: #374151;
+  color: #5f5f5f;
 }
 
 .btn-label-si,
@@ -153,26 +190,58 @@
 }
 
 @media (max-width: 600px) {
+  .language-selection-container {
+    padding: 0;
+    background: #fff;
+  }
+
   .language-selection-card {
-    padding: 40px 25px;
-    border-radius: 20px;
+    min-height: 100vh;
+    padding: 58px 24px 40px;
+    border-radius: 0;
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
   
   .portal-title {
-    font-size: 22px;
-    margin-bottom: 30px;
+    font-size: 25px;
+    margin: 25px 0 24px;
   }
-  
-  .lang-btn {
-    padding: 14px 20px;
+
+  .language-welcome {
+    gap: 10px;
+    margin-bottom: 23px;
+    font-size: 18px;
+  }
+
+  .welcome-divider {
+    height: 26px;
+  }
+
+  .language-prompt {
     font-size: 16px;
   }
   
+  .lang-btn {
+    padding: 17px 6px;
+    font-size: 18px;
+  }
+  
   .lang-text {
-    font-size: 17px;
+    font-size: 18px;
   }
   
   .sprpta-logo {
-    max-width: 80px;
+    max-width: 210px;
+  }
+
+  .language-buttons {
+    gap: 9px;
+  }
+
+  .additional-buttons {
+    gap: 10px;
   }
 }

@@ -17,42 +17,43 @@ require_once __DIR__.'/config.php';
     </div>
     
     <h1 class="portal-title">Client Service Portal</h1>
+
+    <div class="language-welcome" aria-label="Choose a language">
+      <span lang="si">සිංහල</span>
+      <span class="welcome-divider" aria-hidden="true"></span>
+      <span lang="ta">தமிழ்</span>
+      <span class="welcome-divider" aria-hidden="true"></span>
+      <span lang="en">Welcome</span>
+    </div>
+
+    <p class="language-prompt" lang="si">ඔබ කැමති භාෂාව තෝරන්න</p>
+    <p class="language-prompt" lang="ta">தயவு செய்து உங்களுக்குப் பிடித்த மொழியைத் தேர்வு செய்யவும்</p>
+    <p class="language-prompt" lang="en">Please select your preferred language</p>
     
     <div class="language-buttons">
-      <a href="<?=h(BASE_URL)?>/index.php?lang=si" class="lang-btn">
+      <a href="<?=h(BASE_URL)?>/index.php?lang=si" class="lang-btn" lang="si">
         <div class="lang-text-wrapper">
           <span class="lang-text">සිංහල</span>
-          <span class="lang-subtitle">Sinhala</span>
         </div>
       </a>
-      <a href="<?=h(BASE_URL)?>/index.php?lang=ta" class="lang-btn">
+      <a href="<?=h(BASE_URL)?>/index.php?lang=ta" class="lang-btn" lang="ta">
         <div class="lang-text-wrapper">
           <span class="lang-text">தமிழ்</span>
-          <span class="lang-subtitle">Tamil</span>
         </div>
       </a>
-      <a href="<?=h(BASE_URL)?>/index.php?lang=en" class="lang-btn">
+      <a href="<?=h(BASE_URL)?>/index.php?lang=en" class="lang-btn" lang="en">
         <div class="lang-text-wrapper">
           <span class="lang-text">English</span>
-          <span class="lang-subtitle">English</span>
         </div>
       </a>
     </div>
     
     <div class="additional-buttons">
       <a href="<?=h(BASE_URL)?>/feedback.php" class="additional-btn feedback-btn">
-        <div class="btn-label-wrapper">
-          <span class="btn-label-en">Feedback</span>
-          <span class="btn-label-si">ප්‍රතිචාර</span>
-          <span class="btn-label-ta">கருத்து</span>
-        </div>
+        <span class="btn-label-en">Feedback</span>
       </a>
       <a href="<?=h(BASE_URL)?>/index.php" class="additional-btn service-btn">
-        <div class="btn-label-wrapper">
-          <span class="btn-label-en">Our Service</span>
-          <span class="btn-label-si">අපගේ සේවා</span>
-          <span class="btn-label-ta">எங்கள் சேவை</span>
-        </div>
+        <span class="btn-label-en">Our Service</span>
       </a>
     </div>
   </div>

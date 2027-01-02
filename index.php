@@ -1,5 +1,11 @@
 <?php
 require_once __DIR__.'/config.php';
+$requestPath=parse_url($_SERVER['REQUEST_URI']??'',PHP_URL_PATH);
+$rootPath=rtrim(BASE_URL,'/');
+if($requestPath===rtrim($rootPath,'/')||$requestPath===rtrim($rootPath,'/').'/'){
+    header('Location: '.BASE_URL.'/language-selection.php');
+    exit;
+}
 $title='Passenger Transport Services / මගී ප්‍රවාහන සේවා';
 $pageStyles=['assets/home-background.css'];
 $documentSectionData=require __DIR__.'/includes/application_documents.php';
